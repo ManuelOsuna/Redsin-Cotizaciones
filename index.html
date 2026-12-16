@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RedSin PDF">
+    <title>RedSin Cotizaciones</title>
+    <!-- Favicon limpio sin recuadro oscuro ni franja roja alrededor -->
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 130'%3E%3Cpath d='M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z' fill='%23FFFFFF' stroke='%23DC2626' stroke-width='7' stroke-linejoin='round'/%3E%3Ccircle cx='60' cy='63' r='18' fill='none' stroke='%23DC2626' stroke-width='3.5'/%3E%3Cpath d='M51 58C51 52.5 55 49 60 49C65 49 69 52.5 69 58M49 64C49 56.5 53.8 53.5 60 53.5C66.2 53.5 71 56.5 71 64' stroke='%23334155' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+    <!-- Ícono nativo para pantalla de inicio de iPhone (Apple Touch Icon) -->
+    <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        iosBg: '#000000',
+                        iosCard: '#1C1C1E',
+                        iosCardHover: '#2C2C2E',
+                        iosBlue: '#0A84FF',
+                        iosGreen: '#30D158',
+                        iosOrange: '#FF9F0A',
+                        iosRed: '#FF453A',
+                        iosPurple: '#BF5AF2',
+                        iosGray: '#8E8E93',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #FFFFFF;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        /* Ocultar scrollbar en listas horizontales tipo widget */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .ios-blur {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #pdf-render-target, #pdf-render-target * {
+                visibility: visible;
+            }
+            #pdf-render-target {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-32 font-sans antialiased selection:bg-iosBlue selection:text-white">
+
+    <!-- Notificación Toast Flotante estilo Dynamic Island -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-8 pointer-events-none">
+        <div class="bg-[#2C2C2E]/95 ios-blur border border-white/15 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <span id="toast-icon" class="text-iosGreen text-base">✓</span>
+            <span id="toast-msg">Copiado al portapapeles</span>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal estilo iPhone -->
+    <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
+
+        <!-- Header Superior -->
+        <header class="flex items-center justify-between px-1">
+            <div class="flex items-center gap-3">
+                <!-- Emblema SVG RedSin sobre fondo blanco limpio -->
+                <div id="header-logo-wrap" class="w-11 h-11 rounded-2xl bg-white border border-white/20 flex items-center justify-center shadow-lg overflow-hidden shrink-0 p-1">
+                    <svg class="w-8 h-8" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Escudo Exterior Azul Marino Profundo -->
+                        <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#0A192F" stroke-width="5.5" stroke-linejoin="round"/>
+                        <!-- Acentos Azul Eléctrico -->
+                        <path d="M40 21L60 13L80 21" stroke="#0052FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M24 38V62C24 85 38 104 60 112C68 109 75 104 81 98" stroke="#0052FF" stroke-width="4.5" stroke-linecap="round"/>
+                        <!-- Nodos de Circuito -->
+                        <g stroke="#0052FF" stroke-width="2.5" stroke-linecap="round">
+                            <path d="M60 44V31"/><circle cx="60" cy="28" r="3" fill="#FFFFFF"/>
+                            <path d="M46 49L37 40H32"/><circle cx="29" cy="40" r="3" fill="#FFFFFF"/>
+                            <path d="M74 49L83 40H88"/><circle cx="91" cy="40" r="3" fill="#FFFFFF"/>
+                            <path d="M43 63H31"/><circle cx="28" cy="63" r="3" fill="#FFFFFF"/>
+                            <path d="M77 63H89"/><circle cx="92" cy="63" r="3" fill="#FFFFFF"/>
+                            <path d="M47 77L38 86H33"/><circle cx="30" cy="86" r="3" fill="#FFFFFF"/>
+                            <path d="M73 77L82 86H87"/><circle cx="90" cy="86" r="3" fill="#FFFFFF"/>
+                        </g>
+                        <!-- Núcleo Huella Digital -->
+                        <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#0052FF" stroke-width="2.5"/>
+                        <path d="M51 58C51 52.5 55 49 60 49C65 49 69 52.5 69 58" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M48 64C48 56 53.2 53 60 53C66.8 53 72 56 72 64C72 68 70.5 72 68 74" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M52 72C51.5 69 51.5 65 52 61C52.8 57.5 56 57 60 57C64 57 67.2 58 67.5 62C67.8 66 66 71 63 75" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M56 75C55.5 71 55.5 66 56.5 62.5C57.2 60.5 62.2 60.5 62.5 63.5C62.8 67.5 61 72 58.5 76" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-iosBlue">RedSin Seguridad</p>
+                    <h1 class="text-xl font-extrabold tracking-tight text-white leading-tight">Cotizador PDF</h1>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleProfitModal()" id="btn-profit-toggle" class="p-2.5 rounded-2xl bg-iosCard active:scale-95 transition border border-white/10 text-iosGray hover:text-white" title="Ver/Ocultar Mi Ganancia">
+                    <!-- Icono Ojo -->
+                    <svg id="eye-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                </button>
+                <button onclick="confirmClearAll()" class="p-2.5 rounded-2xl bg-iosCard active:scale-95 transition border border-white/10 text-iosRed hover:bg-iosRed/10" title="Reiniciar cotización">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Widget Principal: Resumen Financiero tipo iOS -->
+        <section class="grid grid-cols-2 gap-3">
+            <!-- Tarjeta Total Cliente -->
+            <div class="col-span-2 bg-gradient-to-br from-[#1C1C1E] to-[#141416] rounded-3xl p-5 border border-white/10 shadow-lg relative overflow-hidden">
+                <div class="flex justify-between items-start mb-1">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-iosBlue flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-iosBlue animate-pulse"></span>
+                        Total al Cliente
+                    </span>
+                    <!-- Switch IVA 16% -->
+                    <button onclick="toggleIVA()" id="iva-pill" class="px-2.5 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-white/10 text-iosGray">
+                        <span id="iva-dot" class="w-2 h-2 rounded-full bg-iosGray"></span>
+                        <span id="iva-label">Sin IVA</span>
+                    </button>
+                </div>
+
+                <div class="flex items-baseline gap-1 my-1">
+                    <span class="text-2xl font-bold text-iosGray">$</span>
+                    <span id="display-total" class="text-4xl font-extrabold tracking-tight text-white">0.00</span>
+                    <span class="text-xs font-semibold text-iosGray ml-1">MXN</span>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-iosGray pt-2 border-t border-white/5 mt-2">
+                    <span>Subtotal: <strong id="display-subtotal" class="text-white/90">$0.00</strong></span>
+                    <span id="display-iva-row" class="hidden">IVA (16%): <strong id="display-iva" class="text-iosBlue">$0.00</strong></span>
+                    <span><strong id="display-count" class="text-white/90">0</strong> conceptos</span>
+                </div>
+            </div>
+
+            <!-- Widget Privado: Mi Ganancia Neta (Se muestra/oculta con el botón del ojo) -->
+            <div id="profit-widget" class="col-span-2 bg-[#162219] rounded-3xl p-4 border border-iosGreen/25 shadow-lg transition-all duration-300">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-iosGreen flex items-center gap-1">
+                            🔒 Vista Privada • Tu Ganancia
+                        </span>
+                        <div class="flex items-baseline gap-2 mt-0.5">
+                            <span id="display-profit" class="text-2xl font-extrabold text-iosGreen">$0.00</span>
+                            <span id="display-margin" class="text-xs font-bold px-2 py-0.5 rounded-full bg-iosGreen/20 text-iosGreen">0% margen</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[11px] text-iosGray block">Costo Material</span>
+                        <span id="display-cost" class="text-sm font-bold text-white/90">$0.00</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Widget: Datos del Cliente y Folio para PDF -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">📄 Identidad y Datos PDF</h2>
+                <button type="button" onclick="toggleCombinedLogoMode()" id="btn-combined-mode" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 text-iosGray active:scale-95 transition">
+                    Modo: Escudo + Letras
+                </button>
+            </div>
+
+            <!-- Controles de Identidad Visual: Escudo + Imagen Tipográfica de RedSin -->
+            <div id="brand-upload-grid" class="grid grid-cols-2 gap-2.5">
+                <!-- Tarjeta 1: Subir Ícono / Escudo -->
+                <div id="card-icon-upload" class="bg-black/45 border border-white/10 rounded-2xl p-2.5 flex flex-col justify-between gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-iosGray">1. Escudo / Ícono</span>
+                        <button type="button" id="btn-reset-icon" onclick="resetIconLogo()" class="hidden text-[10px] font-bold text-iosRed active:opacity-70">Quitar</button>
+                    </div>
+                    <div class="h-12 bg-white rounded-xl flex items-center justify-center p-1.5 overflow-hidden border border-white/15">
+                        <div id="preview-icon-box" class="w-full h-full flex items-center justify-center"></div>
+                    </div>
+                    <label class="w-full py-1.5 px-2 rounded-xl bg-iosBlue/20 border border-iosBlue/30 text-iosBlue text-[11px] font-bold text-center cursor-pointer active:scale-95 transition">
+                        <span id="label-icon-btn">Subir Escudo</span>
+                        <input type="file" id="logo-icon-upload" accept="image/*" class="hidden" onchange="handleIconLogoUpload(event)">
+                    </label>
+                </div>
+
+                <!-- Tarjeta 2: Subir Imagen de Letras / Nombre RedSin -->
+                <div id="card-wordmark-upload" class="bg-black/45 border border-white/10 rounded-2xl p-2.5 flex flex-col justify-between gap-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-iosGray">2. Letras RedSin</span>
+                        <button type="button" id="btn-reset-wordmark" onclick="resetWordmarkLogo()" class="hidden text-[10px] font-bold text-iosRed active:opacity-70">Quitar</button>
+                    </div>
+                    <div class="h-12 bg-white rounded-xl flex items-center justify-center p-1.5 overflow-hidden border border-white/15">
+                        <div id="preview-wordmark-box" class="w-full h-full flex items-center justify-center"></div>
+                    </div>
+                    <label class="w-full py-1.5 px-2 rounded-xl bg-iosBlue/20 border border-iosBlue/30 text-iosBlue text-[11px] font-bold text-center cursor-pointer active:scale-95 transition">
+                        <span id="label-wordmark-btn">Subir Letras</span>
+                        <input type="file" id="logo-wordmark-upload" accept="image/*" class="hidden" onchange="handleWordmarkUpload(event)">
+                    </label>
+                </div>
+            </div>
+
+            <div class="space-y-2.5 pt-1">
+                <input type="text" id="client-name" oninput="saveQuoteMeta()" placeholder="Nombre del Cliente o Empresa (Ej. Residencial Los Pinos)" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5 text-white text-xs font-medium placeholder:text-iosGray/70 focus:outline-none focus:border-iosBlue">
+                
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-black/40 border border-white/10 rounded-2xl px-3 py-2">
+                        <span class="text-[10px] font-semibold uppercase text-iosGray block">Folio</span>
+                        <input type="text" id="quote-folio" oninput="saveQuoteMeta()" class="w-full bg-transparent text-white text-xs font-bold focus:outline-none">
+                    </div>
+                    <div class="bg-black/40 border border-white/10 rounded-2xl px-3 py-2">
+                        <span class="text-[10px] font-semibold uppercase text-iosGray block">Vigencia</span>
+                        <select id="quote-validity" onchange="saveQuoteMeta()" class="w-full bg-transparent text-white text-xs font-bold focus:outline-none">
+                            <option value="15 días naturales" class="bg-[#1C1C1E]">15 días naturales</option>
+                            <option value="7 días naturales" class="bg-[#1C1C1E]">7 días naturales</option>
+                            <option value="30 días naturales" class="bg-[#1C1C1E]">30 días naturales</option>
+                            <option value="Precios del día" class="bg-[#1C1C1E]">Precios del día</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Widget: Agregar Rápido de 1 Toque -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">⚡ Toque Rápido (Catálogo)</h2>
+                <button onclick="openCustomModal()" class="text-xs font-semibold text-iosBlue active:opacity-70 flex items-center gap-1">
+                    <span>+ Concepto libre</span>
+                </button>
+            </div>
+
+            <div id="quick-catalog" class="grid grid-cols-2 gap-2">
+                <!-- Generado dinámicamente por JS -->
+            </div>
+        </section>
+
+        <!-- Widget: Lista de Conceptos en la Cotización -->
+        <section class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">📋 Detalle de Cotización</h2>
+                <span class="text-[11px] text-iosGray">Toca precio para editar</span>
+            </div>
+
+            <div id="quote-list" class="space-y-2.5">
+                <!-- Estado vacío inicial -->
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Barra Inferior Fija estilo Dock iOS -->
+    <div class="fixed bottom-0 inset-x-0 bg-black/80 ios-blur border-t border-white/10 p-4 z-40">
+        <div class="max-w-md mx-auto flex gap-2">
+            <button onclick="openPdfPreview(false)" class="px-3.5 py-3.5 rounded-2xl bg-iosCard active:scale-95 transition border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-1.5" title="Vista Previa PDF">
+                <svg class="w-4 h-4 text-iosBlue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                Vista Previa
+            </button>
+            <button onclick="openPdfPreview(true)" id="btn-generate-pdf" class="flex-1 py-3.5 px-4 rounded-2xl bg-iosBlue active:scale-[0.98] transition text-white font-bold text-sm shadow-lg shadow-iosBlue/25 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Generar Cotización PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Vista Previa y Descarga de Cotización PDF Ejecutiva -->
+    <div id="pdf-modal" class="fixed inset-0 bg-black/85 ios-blur z-50 hidden flex-col">
+        <!-- Barra superior del visor PDF -->
+        <div class="bg-[#1C1C1E] border-b border-white/10 px-4 py-3 flex items-center justify-between shrink-0">
+            <button onclick="closePdfModal()" class="px-3 py-1.5 rounded-xl bg-white/10 text-white text-xs font-semibold active:scale-95">
+                ← Volver
+            </button>
+            <span class="text-xs font-bold text-white tracking-wide">Cotización PDF Vectorial</span>
+            <div class="flex items-center gap-2">
+                <button onclick="sharePdfNative()" id="btn-share-pdf" class="px-3 py-1.5 rounded-xl bg-iosGreen/20 border border-iosGreen/40 text-iosGreen text-xs font-bold active:scale-95 flex items-center gap-1" title="Compartir por WhatsApp / iOS">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span>Compartir</span>
+                </button>
+                <button onclick="downloadPdfDocument()" id="btn-download-now" class="px-3.5 py-1.5 rounded-xl bg-iosBlue text-white text-xs font-bold active:scale-95 flex items-center gap-1.5">
+                    <span>Descargar PDF</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Contenedor desplazable de la hoja tamaño carta -->
+        <div class="flex-1 overflow-y-auto p-3 sm:p-6 flex justify-center items-start bg-[#121214]">
+            <div id="pdf-render-target" class="bg-white text-slate-900 w-full max-w-[780px] rounded-lg shadow-2xl p-6 sm:p-10 text-left">
+                <!-- Contenido inyectado dinámicamente por JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Agregar / Editar Concepto -->
+    <div id="item-modal" class="fixed inset-0 bg-black/75 ios-blur z-50 hidden items-end sm:items-center justify-center p-4">
+        <div class="bg-[#1C1C1E] w-full max-w-md rounded-3xl p-5 border border-white/15 shadow-2xl space-y-4 transform transition-all">
+            <div class="flex justify-between items-center">
+                <h3 id="modal-title" class="text-lg font-bold text-white">Nuevo Concepto</h3>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/10 text-iosGray flex items-center justify-center text-lg">&times;</button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="text-xs font-semibold text-iosGray block mb-1">Descripción / Equipo</label>
+                    <input type="text" id="input-name" placeholder="Ej. Cámara Bala 2MP Exterior" class="w-full bg-black/50 border border-white/15 rounded-2xl px-4 py-3 text-white text-sm focus:outline-none focus:border-iosBlue">
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="text-xs font-semibold text-iosGray block mb-1">Cantidad</label>
+                        <input type="number" id="input-qty" value="1" min="1" class="w-full bg-black/50 border border-white/15 rounded-2xl px-3 py-3 text-white text-sm font-bold text-center focus:outline-none focus:border-iosBlue">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-iosGray block mb-1">Tu Costo ($)</label>
+                        <input type="number" id="input-cost" placeholder="0" min="0" step="any" class="w-full bg-black/50 border border-white/15 rounded-2xl px-3 py-3 text-iosOrange text-sm font-bold text-center focus:outline-none focus:border-iosBlue">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-iosGray block mb-1">Precio Venta ($)</label>
+                        <input type="number" id="input-price" placeholder="0" min="0" step="any" class="w-full bg-black/50 border border-white/15 rounded-2xl px-3 py-3 text-iosGreen text-sm font-bold text-center focus:outline-none focus:border-iosBlue">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-white/10 text-white font-semibold text-sm">Cancelar</button>
+                <button onclick="saveModalItem()" class="flex-1 py-3 rounded-2xl bg-iosBlue text-white font-bold text-sm">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Confirmación Reiniciar -->
+    <div id="clear-modal" class="fixed inset-0 bg-black/75 ios-blur z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#1C1C1E] w-full max-w-xs rounded-3xl p-5 border border-white/15 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-iosRed/20 text-iosRed mx-auto flex items-center justify-center text-xl font-bold">!</div>
+            <div>
+                <h3 class="text-base font-bold text-white">¿Limpiar cotización?</h3>
+                <p class="text-xs text-iosGray mt-1">Se borrarán todos los conceptos actuales para iniciar una nueva cotización en cero.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeClearModal()" class="flex-1 py-2.5 rounded-2xl bg-white/10 text-white text-sm font-semibold">Cancelar</button>
+                <button onclick="executeClearAll()" class="flex-1 py-2.5 rounded-2xl bg-iosRed text-white text-sm font-bold">Limpiar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // SVG Vectorial Oficial de RedSin Seguridad Electrónica optimizado sobre fondo blanco puro (#FFFFFF)
+        const REDSIN_DEFAULT_SVG = `
+            <svg viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%; background: #FFFFFF;">
+                <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#0A192F" stroke-width="5.5" stroke-linejoin="round"/>
+                <path d="M40 21L60 13L80 21" stroke="#0052FF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M24 38V62C24 85 38 104 60 112C68 109 75 104 81 98" stroke="#0052FF" stroke-width="4.5" stroke-linecap="round"/>
+                <g stroke="#0052FF" stroke-width="2.5" stroke-linecap="round">
+                    <path d="M60 44V31"/><circle cx="60" cy="28" r="3" fill="#FFFFFF"/>
+                    <path d="M46 49L37 40H32"/><circle cx="29" cy="40" r="3" fill="#FFFFFF"/>
+                    <path d="M74 49L83 40H88"/><circle cx="91" cy="40" r="3" fill="#FFFFFF"/>
+                    <path d="M43 63H31"/><circle cx="28" cy="63" r="3" fill="#FFFFFF"/>
+                    <path d="M77 63H89"/><circle cx="92" cy="63" r="3" fill="#FFFFFF"/>
+                    <path d="M47 77L38 86H33"/><circle cx="30" cy="86" r="3" fill="#FFFFFF"/>
+                    <path d="M73 77L82 86H87"/><circle cx="90" cy="86" r="3" fill="#FFFFFF"/>
+                </g>
+                <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#0052FF" stroke-width="2.5"/>
+                <path d="M51 58C51 52.5 55 49 60 49C65 49 69 52.5 69 58" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M48 64C48 56 53.2 53 60 53C66.8 53 72 56 72 64C72 68 70.5 72 68 74" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M52 72C51.5 69 51.5 65 52 61C52.8 57.5 56 57 60 57C64 57 67.2 58 67.5 62C67.8 66 66 71 63 75" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M56 75C55.5 71 55.5 66 56.5 62.5C57.2 60.5 62.2 60.5 62.5 63.5C62.8 67.5 61 72 58.5 76" stroke="#475569" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+        `;
+
+        // Catálogo predefinido de toque rápido (pensado para instalaciones y venta rápida)
+        const DEFAULT_CATALOG = [
+            { id: 'cam-ip', icon: '📹', name: 'Cámara IP / Wi-Fi', cost: 650, price: 1150 },
+            { id: 'dvr-4', icon: '📼', name: 'DVR / NVR 4 Canales', cost: 1100, price: 1850 },
+            { id: 'utp-bobina', icon: '🔌', name: 'Cableado + Conectores', cost: 280, price: 550 },
+            { id: 'fuente-12v', icon: '⚡', name: 'Fuente Poder / Caja', cost: 180, price: 380 },
+            { id: 'mano-obra', icon: '🛠️', name: 'Mano de Obra / Inst.', cost: 0, price: 850 },
+            { id: 'config-app', icon: '📱', name: 'Config. Red y App Móvil', cost: 0, price: 450 }
+        ];
+
+        // Estado de la aplicación
+        let state = {
+            items: [],
+            includeIVA: false,
+            showProfit: true,
+            editingIndex: null,
+            clientName: '',
+            folio: '',
+            validity: '15 días naturales',
+            customLogoDataUrl: null,
+            customWordmarkDataUrl: null,
+            combinedLogoMode: false
+        };
+
+        // Generar folio automático ej. COT-2026-001
+        function generateDefaultFolio() {
+            const year = new Date().getFullYear();
+            const randomNum = String(Math.floor(1 + Math.random() * 899)).padStart(3, '0');
+            return `COT-${year}-${randomNum}`;
+        }
+
+        // Cargar datos guardados de localStorage
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('cotizador_redsin_state_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state.items = Array.isArray(parsed.items) ? parsed.items : [];
+                    state.includeIVA = Boolean(parsed.includeIVA);
+                    state.showProfit = parsed.showProfit !== undefined ? Boolean(parsed.showProfit) : true;
+                    state.clientName = parsed.clientName || '';
+                    state.folio = parsed.folio || generateDefaultFolio();
+                    state.validity = parsed.validity || '15 días naturales';
+                    state.customLogoDataUrl = parsed.customLogoDataUrl || null;
+                    state.customWordmarkDataUrl = parsed.customWordmarkDataUrl || null;
+                    state.combinedLogoMode = Boolean(parsed.combinedLogoMode);
+                } else {
+                    state.folio = generateDefaultFolio();
+                }
+            } catch (e) {
+                console.error('Error cargando estado:', e);
+                state.folio = generateDefaultFolio();
+            }
+
+            document.getElementById('client-name').value = state.clientName;
+            document.getElementById('quote-folio').value = state.folio;
+            document.getElementById('quote-validity').value = state.validity;
+            updateBrandUI();
+        }
+
+        // Guardar estado en localStorage
+        function saveState() {
+            try {
+                localStorage.setItem('cotizador_redsin_state_v2', JSON.stringify({
+                    items: state.items,
+                    includeIVA: state.includeIVA,
+                    showProfit: state.showProfit,
+                    clientName: state.clientName,
+                    folio: state.folio,
+                    validity: state.validity,
+                    customLogoDataUrl: state.customLogoDataUrl,
+                    customWordmarkDataUrl: state.customWordmarkDataUrl,
+                    combinedLogoMode: state.combinedLogoMode
+                }));
+            } catch (e) {
+                console.error('Error guardando estado:', e);
+                showToast('Imagen muy pesada para guardar', '⚠️');
+            }
+        }
+
+        function saveQuoteMeta() {
+            state.clientName = document.getElementById('client-name').value;
+            state.folio = document.getElementById('quote-folio').value || generateDefaultFolio();
+            state.validity = document.getElementById('quote-validity').value;
+            saveState();
+        }
+
+        // Optimizar imagen subida sobre lienzo blanco puro (#FFFFFF) antes de guardar en localStorage
+        function normalizeUploadedImageOnWhite(file, maxDimension = 900) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
+                reader.onload = function(ev) {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Formato de imagen no válido'));
+                    img.onload = function() {
+                        const origW = img.naturalWidth || img.width || 300;
+                        const origH = img.naturalHeight || img.height || 300;
+                        const scale = Math.min(1, maxDimension / Math.max(origW, origH));
+                        const targetW = Math.max(1, Math.round(origW * scale));
+                        const targetH = Math.max(1, Math.round(origH * scale));
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = targetW;
+                        canvas.height = targetH;
+                        const ctx = canvas.getContext('2d');
+
+                        // Fondo blanco puro garantizado (#FFFFFF)
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, targetW, targetH);
+                        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+                        resolve(canvas.toDataURL('image/png', 0.95));
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Subir Ícono / Escudo
+        async function handleIconLogoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            try {
+                const cleanDataUrl = await normalizeUploadedImageOnWhite(file, 700);
+                state.customLogoDataUrl = cleanDataUrl;
+                saveState();
+                updateBrandUI();
+                showToast(state.combinedLogoMode ? 'Logo completo guardado' : 'Escudo actualizado', '🛡️');
+            } catch (err) {
+                console.error(err);
+                showToast('Error al cargar escudo', '⚠️');
+            }
+            event.target.value = '';
+        }
+
+        // Subir Imagen de Letras / Nombre RedSin
+        async function handleWordmarkUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            try {
+                const cleanDataUrl = await normalizeUploadedImageOnWhite(file, 900);
+                state.customWordmarkDataUrl = cleanDataUrl;
+                saveState();
+                updateBrandUI();
+                showToast('Letras de RedSin guardadas', '✍️');
+            } catch (err) {
+                console.error(err);
+                showToast('Error al cargar imagen de letras', '⚠️');
+            }
+            event.target.value = '';
+        }
+
+        function resetIconLogo() {
+            state.customLogoDataUrl = null;
+            saveState();
+            updateBrandUI();
+            showToast('Escudo restaurado', '↩️');
+        }
+
+        function resetWordmarkLogo() {
+            state.customWordmarkDataUrl = null;
+            saveState();
+            updateBrandUI();
+            showToast('Texto RedSin restaurado', '↩️');
+        }
+
+        // Alternar entre "Escudo + Letras separados" y "Logo Completo en 1 imagen"
+        function toggleCombinedLogoMode() {
+            state.combinedLogoMode = !state.combinedLogoMode;
+            saveState();
+            updateBrandUI();
+            showToast(state.combinedLogoMode ? 'Modo: Logo completo en 1 imagen' : 'Modo: Escudo + Letras separados', '🖼️');
+        }
+
+        // Actualizar miniaturas en encabezado y tarjetas de identidad
+        function updateBrandUI() {
+            const wrap = document.getElementById('header-logo-wrap');
+            const previewIconBox = document.getElementById('preview-icon-box');
+            const previewWordmarkBox = document.getElementById('preview-wordmark-box');
+            const btnResetIcon = document.getElementById('btn-reset-icon');
+            const btnResetWordmark = document.getElementById('btn-reset-wordmark');
+            const labelIconBtn = document.getElementById('label-icon-btn');
+            const labelWordmarkBtn = document.getElementById('label-wordmark-btn');
+            const cardIcon = document.getElementById('card-icon-upload');
+            const cardWordmark = document.getElementById('card-wordmark-upload');
+            const btnCombined = document.getElementById('btn-combined-mode');
+
+            if (state.customLogoDataUrl) {
+                const imgHtml = `<img src="${state.customLogoDataUrl}" alt="Escudo RedSin" class="w-full h-full object-contain bg-white">`;
+                wrap.innerHTML = imgHtml;
+                previewIconBox.innerHTML = imgHtml;
+                btnResetIcon.classList.remove('hidden');
+                labelIconBtn.textContent = state.combinedLogoMode ? 'Cambiar Logo' : 'Cambiar Escudo';
+            } else {
+                wrap.innerHTML = `<div class="w-8 h-8">${REDSIN_DEFAULT_SVG}</div>`;
+                previewIconBox.innerHTML = `<div class="w-9 h-9">${REDSIN_DEFAULT_SVG}</div>`;
+                btnResetIcon.classList.add('hidden');
+                labelIconBtn.textContent = state.combinedLogoMode ? 'Subir Logo' : 'Subir Escudo';
+            }
+
+            if (state.customWordmarkDataUrl) {
+                previewWordmarkBox.innerHTML = `<img src="${state.customWordmarkDataUrl}" alt="Letras RedSin" class="max-h-full max-w-full object-contain bg-white">`;
+                btnResetWordmark.classList.remove('hidden');
+                labelWordmarkBtn.textContent = 'Cambiar Letras';
+            } else {
+                previewWordmarkBox.innerHTML = `<span style="font-weight: 800; font-size: 16px; letter-spacing: -0.02em; color: #111827;">Red<span style="color: #DC2626;">Sin</span></span>`;
+                btnResetWordmark.classList.add('hidden');
+                labelWordmarkBtn.textContent = 'Subir Letras';
+            }
+
+            if (state.combinedLogoMode) {
+                btnCombined.textContent = 'Modo: Logo 1 Imagen';
+                btnCombined.classList.add('bg-iosBlue/25', 'text-iosBlue', 'border', 'border-iosBlue/35');
+                btnCombined.classList.remove('bg-white/10', 'text-iosGray');
+                cardWordmark.classList.add('hidden');
+                cardIcon.classList.add('col-span-2');
+                cardIcon.querySelector('span').textContent = 'Logo Completo (Escudo + Letras)';
+            } else {
+                btnCombined.textContent = 'Modo: Escudo + Letras';
+                btnCombined.classList.remove('bg-iosBlue/25', 'text-iosBlue', 'border', 'border-iosBlue/35');
+                btnCombined.classList.add('bg-white/10', 'text-iosGray');
+                cardWordmark.classList.remove('hidden');
+                cardIcon.classList.remove('col-span-2');
+                cardIcon.querySelector('span').textContent = '1. Escudo / Ícono';
+            }
+
+            // Actualizar también el ícono de pestaña y Apple Touch Icon para pantalla de inicio iPhone
+            syncAppIcons();
+        }
+
+        // Generar PNG de 180x180 en tiempo real para Apple Touch Icon (Pantalla de inicio iPhone) y Favicon limpio
+        function syncAppIcons() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 180;
+            canvas.height = 180;
+            const ctx = canvas.getContext('2d');
+
+            // Fondo blanco puro sin recuadros oscuros ni bordes rojos alrededor
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, 180, 180);
+
+            if (state.customLogoDataUrl) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxInner = 152;
+                    const ratio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+                    let drawW = maxInner;
+                    let drawH = maxInner;
+                    if (ratio >= 1) {
+                        drawH = maxInner / ratio;
+                    } else {
+                        drawW = maxInner * ratio;
+                    }
+                    ctx.drawImage(img, (180 - drawW) / 2, (180 - drawH) / 2, drawW, drawH);
+
+                    const pngUrl = canvas.toDataURL('image/png');
+                    document.getElementById('apple-touch-icon').setAttribute('href', pngUrl);
+                    document.getElementById('app-favicon').setAttribute('href', pngUrl);
+                };
+                img.src = state.customLogoDataUrl;
+            } else {
+                // Dibujar escudo vectorial RedSin limpio sobre blanco
+                ctx.strokeStyle = '#DC2626';
+                ctx.lineWidth = 9;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(90, 18);
+                ctx.lineTo(28, 42);
+                ctx.lineTo(28, 90);
+                ctx.bezierCurveTo(28, 134, 56, 158, 90, 166);
+                ctx.bezierCurveTo(124, 158, 152, 134, 152, 90);
+                ctx.lineTo(152, 42);
+                ctx.closePath();
+                ctx.stroke();
+
+                // Huella / Núcleo central
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(90, 92, 24, Math.PI * 1.1, Math.PI * 1.9);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(90, 94, 14, Math.PI * 1.05, Math.PI * 1.95);
+                ctx.stroke();
+
+                const pngUrl = canvas.toDataURL('image/png');
+                document.getElementById('apple-touch-icon').setAttribute('href', pngUrl);
+            }
+        }
+
+        // Formatear moneda MXN
+        function formatMoney(amount) {
+            return Number(amount || 0).toLocaleString('es-MX', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Renderizar catálogo rápido
+        function renderCatalog() {
+            const container = document.getElementById('quick-catalog');
+            container.innerHTML = DEFAULT_CATALOG.map(item => `
+                <button onclick="addCatalogItem('${item.id}')" class="bg-[#2C2C2E]/80 hover:bg-[#3A3A3C] active:scale-95 transition rounded-2xl p-3 text-left border border-white/5 flex items-center gap-2.5">
+                    <span class="text-xl bg-black/40 w-9 h-9 rounded-xl flex items-center justify-center shrink-0">${item.icon}</span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-white truncate">${item.name}</p>
+                        <p class="text-[11px] font-bold text-iosBlue">$${formatMoney(item.price)}</p>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        // Agregar ítem desde catálogo rápido
+        function addCatalogItem(id) {
+            const template = DEFAULT_CATALOG.find(i => i.id === id);
+            if (!template) return;
+
+            const existingIndex = state.items.findIndex(i => i.name === template.name && i.price === template.price);
+            if (existingIndex !== -1) {
+                state.items[existingIndex].qty += 1;
+            } else {
+                state.items.push({
+                    name: template.name,
+                    qty: 1,
+                    cost: template.cost,
+                    price: template.price
+                });
+            }
+
+            saveState();
+            renderAll();
+            showToast(`+1 ${template.name}`, '⚡');
+        }
+
+        // Modificar cantidad (+/-)
+        function updateQty(index, delta) {
+            if (!state.items[index]) return;
+            state.items[index].qty += delta;
+            if (state.items[index].qty <= 0) {
+                state.items.splice(index, 1);
+            }
+            saveState();
+            renderAll();
+        }
+
+        // Alternar IVA 16%
+        function toggleIVA() {
+            state.includeIVA = !state.includeIVA;
+            saveState();
+            renderAll();
+        }
+
+        // Alternar Vista Privada (Ganancia)
+        function toggleProfitModal() {
+            state.showProfit = !state.showProfit;
+            saveState();
+            renderAll();
+        }
+
+        // Renderizar lista y totales
+        function renderAll() {
+            const listEl = document.getElementById('quote-list');
+
+            if (state.items.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-iosCard/60 rounded-3xl p-8 text-center border border-dashed border-white/10">
+                        <p class="text-2xl mb-2">🧾</p>
+                        <p class="text-sm font-semibold text-white/80">Cotización vacía</p>
+                        <p class="text-xs text-iosGray mt-1">Toca un equipo arriba o agrega un concepto libre para calcular.</p>
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = state.items.map((item, idx) => {
+                    const lineTotal = item.qty * item.price;
+                    const lineProfit = (item.price - item.cost) * item.qty;
+                    return `
+                        <div class="bg-iosCard rounded-2xl p-3.5 border border-white/10 flex items-center justify-between gap-3">
+                            <div onclick="openEditModal(${idx})" class="flex-1 min-w-0 cursor-pointer">
+                                <p class="text-sm font-bold text-white truncate">${item.name}</p>
+                                <div class="flex items-center gap-2 mt-0.5 text-xs">
+                                    <span class="text-iosGray">$${formatMoney(item.price)} c/u</span>
+                                    ${state.showProfit ? `<span class="text-iosGreen font-semibold">• +$${formatMoney(lineProfit)}</span>` : ''}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 shrink-0">
+                                <div class="flex items-center bg-black/60 rounded-xl border border-white/10 p-0.5">
+                                    <button onclick="updateQty(${idx}, -1)" class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-bold active:bg-white/10">−</button>
+                                    <span class="w-7 text-center text-xs font-extrabold text-white">${item.qty}</span>
+                                    <button onclick="updateQty(${idx}, 1)" class="w-7 h-7 rounded-lg flex items-center justify-center text-iosBlue font-bold active:bg-white/10">+</button>
+                                </div>
+                                <div class="text-right min-w-[74px]">
+                                    <p class="text-sm font-extrabold text-white">$${formatMoney(lineTotal)}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Calcular totales
+            const subtotal = state.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const totalCost = state.items.reduce((acc, item) => acc + (item.cost * item.qty), 0);
+            const ivaAmount = state.includeIVA ? subtotal * 0.16 : 0;
+            const grandTotal = subtotal + ivaAmount;
+            const netProfit = subtotal - totalCost;
+            const marginPct = subtotal > 0 ? Math.round((netProfit / subtotal) * 100) : 0;
+            const totalItemsCount = state.items.reduce((acc, item) => acc + item.qty, 0);
+
+            document.getElementById('display-subtotal').textContent = `$${formatMoney(subtotal)}`;
+            document.getElementById('display-total').textContent = formatMoney(grandTotal);
+            document.getElementById('display-count').textContent = totalItemsCount;
+
+            // Actualizar UI de IVA
+            const ivaPill = document.getElementById('iva-pill');
+            const ivaDot = document.getElementById('iva-dot');
+            const ivaLabel = document.getElementById('iva-label');
+            const ivaRow = document.getElementById('display-iva-row');
+
+            if (state.includeIVA) {
+                ivaPill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-iosBlue/20 text-iosBlue border border-iosBlue/30';
+                ivaDot.className = 'w-2 h-2 rounded-full bg-iosBlue';
+                ivaLabel.textContent = '+16% IVA';
+                ivaRow.classList.remove('hidden');
+                document.getElementById('display-iva').textContent = `$${formatMoney(ivaAmount)}`;
+            } else {
+                ivaPill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-white/10 text-iosGray';
+                ivaDot.className = 'w-2 h-2 rounded-full bg-iosGray';
+                ivaLabel.textContent = 'Sin IVA';
+                ivaRow.classList.add('hidden');
+            }
+
+            // Actualizar UI de Vista Privada (Ganancia)
+            const profitWidget = document.getElementById('profit-widget');
+            const eyeIcon = document.getElementById('eye-icon');
+            if (state.showProfit) {
+                profitWidget.classList.remove('hidden');
+                document.getElementById('display-profit').textContent = `$${formatMoney(netProfit)}`;
+                document.getElementById('display-margin').textContent = `${marginPct}% margen`;
+                document.getElementById('display-cost').textContent = `$${formatMoney(totalCost)}`;
+                eyeIcon.classList.add('text-iosGreen');
+            } else {
+                profitWidget.classList.add('hidden');
+                eyeIcon.classList.remove('text-iosGreen');
+            }
+        }
+
+        // Modal Agregar / Editar Concepto
+        function openCustomModal() {
+            state.editingIndex = null;
+            document.getElementById('modal-title').textContent = 'Nuevo Concepto';
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-qty').value = 1;
+            document.getElementById('input-cost').value = '';
+            document.getElementById('input-price').value = '';
+            const modal = document.getElementById('item-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openEditModal(index) {
+            const item = state.items[index];
+            if (!item) return;
+            state.editingIndex = index;
+            document.getElementById('modal-title').textContent = 'Editar Concepto';
+            document.getElementById('input-name').value = item.name;
+            document.getElementById('input-qty').value = item.qty;
+            document.getElementById('input-cost').value = item.cost;
+            document.getElementById('input-price').value = item.price;
+            const modal = document.getElementById('item-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('item-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveModalItem() {
+            const name = document.getElementById('input-name').value.trim();
+            const qty = Math.max(1, parseInt(document.getElementById('input-qty').value, 10) || 1);
+            const cost = Math.max(0, parseFloat(document.getElementById('input-cost').value) || 0);
+            const price = Math.max(0, parseFloat(document.getElementById('input-price').value) || 0);
+
+            if (!name) {
+                showToast('Escribe una descripción', '⚠️');
+                return;
+            }
+
+            const newItem = { name, qty, cost, price };
+
+            if (state.editingIndex !== null) {
+                state.items[state.editingIndex] = newItem;
+                showToast('Concepto actualizado', '✓');
+            } else {
+                state.items.push(newItem);
+                showToast('Concepto agregado', '✓');
+            }
+
+            saveState();
+            renderAll();
+            closeModal();
+        }
+
+        // Limpiar todo
+        function confirmClearAll() {
+            const modal = document.getElementById('clear-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeClearModal() {
+            const modal = document.getElementById('clear-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeClearAll() {
+            state.items = [];
+            state.folio = generateDefaultFolio();
+            document.getElementById('quote-folio').value = state.folio;
+            saveState();
+            renderAll();
+            closeClearModal();
+            showToast('Cotización reiniciada', '🗑️');
+        }
+
+        // Convertir fuente SVG o DataURL a PNG sobre blanco puro (#FFFFFF) con proporción exacta para jsPDF
+        function renderSourceToWhitePngWithRatio(sourceUrl, isSvgString = false, targetHeight = 220) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    const natW = img.naturalWidth || 120;
+                    const natH = img.naturalHeight || 130;
+                    const ratio = natW / natH;
+                    const canvasH = targetHeight;
+                    const canvasW = Math.max(1, Math.round(canvasH * ratio));
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvasW;
+                    canvas.height = canvasH;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, canvasW, canvasH);
+                    ctx.drawImage(img, 0, 0, canvasW, canvasH);
+
+                    resolve({
+                        dataUrl: canvas.toDataURL('image/png'),
+                        ratio: ratio
+                    });
+                };
+                img.onerror = function() {
+                    resolve(null);
+                };
+
+                if (isSvgString) {
+                    const svgBlob = new Blob([sourceUrl], { type: 'image/svg+xml;charset=utf-8' });
+                    const url = URL.createObjectURL(svgBlob);
+                    img.src = url;
+                } else {
+                    img.src = sourceUrl;
+                }
+            });
+        }
+
+        // Construir documento PDF vectorial ejecutivo en tonos Negro Carbón + Rojo Carmesí
+        async function buildVectorPdf() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'letter'
+            });
+
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const margin = 15;
+            let cursorY = 16;
+
+            // Franja superior ejecutiva Roja
+            doc.setFillColor(220, 38, 38); // #DC2626
+            doc.rect(0, 0, pageWidth, 4, 'F');
+
+            // Renderizar Logotipo (Escudo + Letras o Logo 1 Imagen)
+            const iconSource = state.customLogoDataUrl
+                ? await renderSourceToWhitePngWithRatio(state.customLogoDataUrl, false, 240)
+                : await renderSourceToWhitePngWithRatio(REDSIN_DEFAULT_SVG, true, 240);
+
+            let textStartX = margin;
+
+            if (iconSource) {
+                const logoH = 18;
+                const logoW = Math.min(52, logoH * iconSource.ratio);
+                doc.addImage(iconSource.dataUrl, 'PNG', margin, cursorY, logoW, logoH);
+                textStartX = margin + logoW + 4;
+            }
+
+            if (!state.combinedLogoMode) {
+                if (state.customWordmarkDataUrl) {
+                    const wordmarkSource = await renderSourceToWhitePngWithRatio(state.customWordmarkDataUrl, false, 160);
+                    if (wordmarkSource) {
+                        const wmH = 8.5;
+                        const wmW = Math.min(55, wmH * wordmarkSource.ratio);
+                        doc.addImage(wordmarkSource.dataUrl, 'PNG', textStartX, cursorY + 1, wmW, wmH);
+                    }
+                } else {
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(18);
+                    doc.setTextColor(17, 24, 39); // #111827
+                    doc.text('Red', textStartX, cursorY + 7);
+                    const redWidth = doc.getTextWidth('Red');
+                    doc.setTextColor(220, 38, 38); // #DC2626
+                    doc.text('Sin', textStartX + redWidth, cursorY + 7);
+                }
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8);
+                doc.setTextColor(220, 38, 38);
+                doc.text('SEGURIDAD ELECTRÓNICA', textStartX, cursorY + 12.5);
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text('CCTV • Control de Acceso • Redes y Telecomunicaciones', textStartX, cursorY + 16.8);
+            }
+
+            // Bloque derecho: Etiqueta Cotización + Folio + Fecha
+            const rightX = pageWidth - margin;
+            doc.setFillColor(17, 24, 39); // #111827
+            doc.roundedRect(rightX - 44, cursorY, 44, 7, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(255, 255, 255);
+            doc.text('COTIZACIÓN FORMAL', rightX - 22, cursorY + 4.8, { align: 'center' });
+
+            const todayStr = new Date().toLocaleDateString('es-MX', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(220, 38, 38);
+            doc.text(`Folio: ${state.folio || 'COT-2026-001'}`, rightX, cursorY + 11.5, { align: 'right' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(71, 85, 105);
+            doc.text(`Fecha: ${todayStr}`, rightX, cursorY + 15.8, { align: 'right' });
+            doc.text(`Vigencia: ${state.validity}`, rightX, cursorY + 19.8, { align: 'right' });
+
+            cursorY += 24;
+
+            // Línea divisoria
+            doc.setDrawColor(17, 24, 39);
+            doc.setLineWidth(0.6);
+            doc.line(margin, cursorY, pageWidth - margin, cursorY);
+
+            cursorY += 5;
+
+            // Recuadro Cliente
+            doc.setFillColor(248, 250, 252);
+            doc.roundedRect(margin, cursorY, pageWidth - (margin * 2), 14, 2, 2, 'F');
+            doc.setFillColor(220, 38, 38);
+            doc.rect(margin, cursorY, 1.8, 14, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text('PREPARADO PARA:', margin + 5, cursorY + 5);
+            doc.text('MONEDA:', pageWidth - margin - 4, cursorY + 5, { align: 'right' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(17, 24, 39);
+            doc.text(state.clientName.trim() || 'Público en General / Cliente', margin + 5, cursorY + 10.8);
+
+            doc.setFontSize(9.5);
+            doc.text('Pesos Mexicanos (MXN)', pageWidth - margin - 4, cursorY + 10.8, { align: 'right' });
+
+            cursorY += 19;
+
+            // Tabla de conceptos con jsPDF-AutoTable
+            const rows = state.items.map(item => [
+                String(item.qty),
+                item.name,
+                `$${formatMoney(item.price)}`,
+                `$${formatMoney(item.qty * item.price)}`
+            ]);
+
+            doc.autoTable({
+                startY: cursorY,
+                margin: { left: margin, right: margin },
+                head: [['CANT.', 'DESCRIPCIÓN / CONCEPTO', 'P. UNITARIO', 'IMPORTE']],
+                body: rows,
+                theme: 'striped',
+                headStyles: {
+                    fillColor: [17, 24, 39], // #111827
+                    textColor: [255, 255, 255],
+                    fontStyle: 'bold',
+                    fontSize: 8.5,
+                    halign: 'left'
+                },
+                columnStyles: {
+                    0: { halign: 'center', cellWidth: 18, fontStyle: 'bold' },
+                    1: { halign: 'left' },
+                    2: { halign: 'right', cellWidth: 32 },
+                    3: { halign: 'right', cellWidth: 34, fontStyle: 'bold' }
+                },
+                styles: {
+                    fontSize: 9,
+                    cellPadding: 3.5,
+                    textColor: [30, 41, 59]
+                },
+                alternateRowStyles: {
+                    fillColor: [248, 250, 252]
+                }
+            });
+
+            let finalY = doc.lastAutoTable.finalY + 8;
+
+            // Totales
+            const subtotal = state.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const ivaAmount = state.includeIVA ? subtotal * 0.16 : 0;
+            const grandTotal = subtotal + ivaAmount;
+
+            const totalsBoxX = pageWidth - margin - 72;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text('Subtotal:', totalsBoxX, finalY);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(17, 24, 39);
+            doc.text(`$${formatMoney(subtotal)}`, pageWidth - margin, finalY, { align: 'right' });
+
+            finalY += 6;
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(71, 85, 105);
+            doc.text('IVA (16%):', totalsBoxX, finalY);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(17, 24, 39);
+            doc.text(state.includeIVA ? `$${formatMoney(ivaAmount)}` : 'No incluido', pageWidth - margin, finalY, { align: 'right' });
+
+            finalY += 4;
+            doc.setFillColor(220, 38, 38); // #DC2626
+            doc.roundedRect(totalsBoxX - 3, finalY, 75, 10, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(255, 255, 255);
+            doc.text('TOTAL:', totalsBoxX + 1, finalY + 6.8);
+            doc.text(`$${formatMoney(grandTotal)} MXN`, pageWidth - margin - 2, finalY + 6.8, { align: 'right' });
+
+            // Términos y Condiciones
+            const termsY = finalY + 18;
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.setTextColor(17, 24, 39);
+            doc.text('TÉRMINOS, CONDICIONES Y GARANTÍA', margin, termsY);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(71, 85, 105);
+            const terms = [
+                '• Garantía de 1 año contra defectos de fábrica en equipos instalados.',
+                '• Se requiere 50% de anticipo para programación de instalación y 50% al finalizar.',
+                '• Precios sujetos a cambios sin previo aviso después de la vigencia indicada.',
+                '• Incluye configuración básica de visualización remota en dispositivo móvil.'
+            ];
+            terms.forEach((line, i) => {
+                doc.text(line, margin, termsY + 5 + (i * 4.5));
+            });
+
+            // Pie de página
+            const pageHeight = doc.internal.pageSize.getHeight();
+            doc.setDrawColor(226, 232, 240);
+            doc.line(margin, pageHeight - 16, pageWidth - margin, pageHeight - 16);
+            doc.setFontSize(7.5);
+            doc.setTextColor(148, 163, 184);
+            doc.text('RedSin Seguridad Electrónica • Soluciones Profesionales en Protección', margin, pageHeight - 11);
+            doc.text(`Documento generado digitalmente • ${state.folio || 'COT-2026-001'}`, pageWidth - margin, pageHeight - 11, { align: 'right' });
+
+            return doc;
+        }
+
+        // Vista previa HTML en pantalla
+        function renderHtmlPreview() {
+            const target = document.getElementById('pdf-render-target');
+            const subtotal = state.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const ivaAmount = state.includeIVA ? subtotal * 0.16 : 0;
+            const grandTotal = subtotal + ivaAmount;
+            const todayStr = new Date().toLocaleDateString('es-MX', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+
+            const logoHtml = state.customLogoDataUrl
+                ? `<img src="${state.customLogoDataUrl}" alt="Logo RedSin" style="height: 54px; width: auto; object-fit: contain; background: #FFFFFF;">`
+                : `<div style="width: 52px; height: 56px; background: #FFFFFF;">${REDSIN_DEFAULT_SVG}</div>`;
+
+            const wordmarkHtml = state.combinedLogoMode ? '' : `
+                <div>
+                    ${state.customWordmarkDataUrl
+                        ? `<img src="${state.customWordmarkDataUrl}" alt="RedSin" style="height: 28px; width: auto; object-fit: contain; margin-bottom: 2px;">`
+                        : `<div style="font-size: 24px; font-weight: 800; line-height: 1; color: #111827;">Red<span style="color: #DC2626;">Sin</span></div>`
+                    }
+                    <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #DC2626; margin-top: 2px;">SEGURIDAD ELECTRÓNICA</div>
+                    <div style="font-size: 10px; color: #64748B;">CCTV • Control de Acceso • Redes y Telecomunicaciones</div>
+                </div>
+            `;
+
+            const rowsHtml = state.items.map((item, idx) => `
+                <tr style="background: ${idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF'}; border-bottom: 1px solid #E2E8F0;">
+                    <td style="padding: 10px 8px; text-align: center; font-weight: 700; color: #111827;">${item.qty}</td>
+                    <td style="padding: 10px 8px; color: #1E293B; font-weight: 500;">${item.name}</td>
+                    <td style="padding: 10px 8px; text-align: right; color: #475569;">$${formatMoney(item.price)}</td>
+                    <td style="padding: 10px 8px; text-align: right; font-weight: 700; color: #111827;">$${formatMoney(item.qty * item.price)}</td>
+                </tr>
+            `).join('');
+
+            target.innerHTML = `
+                <div style="border-top: 6px solid #DC2626; padding-top: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid #111827; padding-bottom: 16px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            ${logoHtml}
+                            ${wordmarkHtml}
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="display: inline-block; background: #111827; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 5px 12px; border-radius: 6px; letter-spacing: 0.05em;">COTIZACIÓN FORMAL</span>
+                            <div style="font-size: 12px; font-weight: 800; color: #DC2626; margin-top: 6px;">Folio: ${state.folio || 'COT-2026-001'}</div>
+                            <div style="font-size: 11px; color: #475569;">Fecha: ${todayStr}</div>
+                            <div style="font-size: 11px; color: #475569;">Vigencia: ${state.validity}</div>
+                        </div>
+                    </div>
+
+                    <div style="background: #F8FAFC; border-left: 4px solid #DC2626; border-radius: 8px; padding: 12px 16px; margin: 16px 0; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 10px; font-weight: 700; color: #64748B;">PREPARADO PARA:</div>
+                            <div style="font-size: 15px; font-weight: 800; color: #111827;">${state.clientName.trim() || 'Público en General / Cliente'}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 10px; font-weight: 700; color: #64748B;">MONEDA:</div>
+                            <div style="font-size: 13px; font-weight: 700; color: #111827;">Pesos Mexicanos (MXN)</div>
+                        </div>
+                    </div>
+
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+                        <thead>
+                            <tr style="background: #111827; color: #FFFFFF; font-size: 11px;">
+                                <th style="padding: 10px 8px; text-align: center; width: 60px;">CANT.</th>
+                                <th style="padding: 10px 8px; text-align: left;">DESCRIPCIÓN / CONCEPTO</th>
+                                <th style="padding: 10px 8px; text-align: right; width: 110px;">P. UNITARIO</th>
+                                <th style="padding: 10px 8px; text-align: right; width: 115px;">IMPORTE</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHtml}
+                        </tbody>
+                    </table>
+
+                    <div style="display: flex; justify-content: flex-end; margin-bottom: 24px;">
+                        <div style="width: 240px; space-y: 6px; font-size: 13px;">
+                            <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #475569;">
+                                <span>Subtotal:</span>
+                                <strong style="color: #111827;">$${formatMoney(subtotal)}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #475569;">
+                                <span>IVA (16%):</span>
+                                <strong style="color: #111827;">${state.includeIVA ? `$${formatMoney(ivaAmount)}` : 'No incluido'}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; background: #DC2626; color: #FFFFFF; padding: 10px 12px; border-radius: 8px; margin-top: 6px; font-weight: 800; font-size: 14px;">
+                                <span>TOTAL:</span>
+                                <span>$${formatMoney(grandTotal)} MXN</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid #E2E8F0; padding-top: 14px; font-size: 11px; color: #475569;">
+                        <div style="font-weight: 800; color: #111827; margin-bottom: 4px;">TÉRMINOS, CONDICIONES Y GARANTÍA</div>
+                        <ul style="margin: 0; padding-left: 16px; line-height: 1.6;">
+                            <li>Garantía de 1 año contra defectos de fábrica en equipos instalados.</li>
+                            <li>Se requiere 50% de anticipo para programación de instalación y 50% al finalizar.</li>
+                            <li>Precios sujetos a cambios sin previo aviso después de la vigencia indicada.</li>
+                            <li>Incluye configuración básica de visualización remota en dispositivo móvil.</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Abrir visor y opcionalmente descargar PDF de inmediato
+        async function openPdfPreview(autoDownload = false) {
+            if (state.items.length === 0) {
+                showToast('Agrega al menos 1 concepto', '⚠️');
+                return;
+            }
+
+            renderHtmlPreview();
+            const modal = document.getElementById('pdf-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (autoDownload) {
+                await downloadPdfDocument();
+            }
+        }
+
+        function closePdfModal() {
+            const modal = document.getElementById('pdf-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function getPdfFilename() {
+            const cleanClient = (state.clientName.trim() || 'Cliente')
+                .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s_-]/g, '')
+                .replace(/\s+/g, '_');
+            return `Cotizacion_RedSin_${cleanClient}.pdf`;
+        }
+
+        async function downloadPdfDocument() {
+            try {
+                const doc = await buildVectorPdf();
+                doc.save(getPdfFilename());
+                showToast('PDF descargado', '📄');
+            } catch (err) {
+                console.error('Error generando PDF:', err);
+                showToast('Error al generar PDF', '⚠️');
+            }
+        }
+
+        // Compartir PDF directo por WhatsApp / Hoja nativa iOS
+        async function sharePdfNative() {
+            try {
+                const doc = await buildVectorPdf();
+                const blob = doc.output('blob');
+                const filename = getPdfFilename();
+                const file = new File([blob], filename, { type: 'application/pdf' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        title: `Cotización ${state.folio} - RedSin`,
+                        text: `Cotización formal de RedSin Seguridad Electrónica (${state.folio})`,
+                        files: [file]
+                    });
+                } else {
+                    doc.save(filename);
+                    showToast('PDF descargado para enviar', '📤');
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('Error compartiendo PDF:', err);
+                    await downloadPdfDocument();
+                }
+            }
+        }
+
+        // Notificación Toast
+        let toastTimeout = null;
+        function showToast(msg, icon = '✓') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('opacity-0', '-translate-y-8');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-8');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        // Inicializar aplicación
+        loadState();
+        renderCatalog();
+        renderAll();
+    </script>
+</body>
+</html>
