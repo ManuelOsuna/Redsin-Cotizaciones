@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RedSin PDF">
+    <title>RedSin • Cotizador PDF</title>
+    <!-- Favicon limpio sin recuadro oscuro ni franja roja alrededor -->
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 130'%3E%3Cpath d='M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z' fill='%23FFFFFF' stroke='%23DC2626' stroke-width='7' stroke-linejoin='round'/%3E%3Ccircle cx='60' cy='63' r='18' fill='none' stroke='%23DC2626' stroke-width='3.5'/%3E%3Cpath d='M51 58C51 52.5 55 49 60 49C65 49 69 52.5 69 58M49 64C49 56.5 53.8 53.5 60 53.5C66.2 53.5 71 56.5 71 64' stroke='%23334155' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+    <!-- Ícono nativo para pantalla de inicio de iPhone (Apple Touch Icon) -->
+    <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        iosBg: '#000000',
+                        iosCard: '#1C1C1E',
+                        iosCardHover: '#2C2C2E',
+                        iosBlue: '#DC2626',
+                        iosGreen: '#30D158',
+                        iosOrange: '#FF9F0A',
+                        iosRed: '#DC2626',
+                        iosPurple: '#BF5AF2',
+                        iosGray: '#8E8E93',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #FFFFFF;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .ios-blur {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-28 font-sans antialiased selection:bg-iosRed selection:text-white">
+
+    <!-- Notificación Toast Flotante estilo Dynamic Island -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-8 pointer-events-none">
+        <div class="bg-[#2C2C2E]/95 ios-blur border border-white/15 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <span id="toast-icon" class="text-iosGreen text-base">✓</span>
+            <span id="toast-msg">Listo</span>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal estilo iPhone -->
+    <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
+
+        <!-- Header Superior Limpio -->
+        <header class="flex items-center justify-between px-1 gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div id="header-logo-wrap" class="w-11 h-11 rounded-2xl bg-white border border-white/20 flex items-center justify-center shadow-lg overflow-hidden shrink-0 p-1">
+                    <svg class="w-8 h-8" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="5.5" stroke-linejoin="round"/>
+                        <path d="M40 21L60 13L80 21" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M24 38V62C24 85 38 104 60 112C68 109 75 104 81 98" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round"/>
+                        <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.5"/>
+                        <path d="M51 58C51 52.5 55 49 60 49C65 49 69 52.5 69 58" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+                        <path d="M48 64C48 56 53.2 53 60 53C66.8 53 72 56 72 64C72 68 70.5 72 68 74" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-iosRed truncate">RedSin Seguridad</p>
+                    <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight truncate">Cotizador PDF</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <a href="./index.html" class="px-3 py-2 rounded-2xl bg-iosRed active:scale-95 transition text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-iosRed/20" title="Ir al Menú Principal">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <span>Menú</span>
+                </a>
+                <button onclick="toggleProfitModal()" id="btn-profit-toggle" class="p-2 rounded-2xl bg-iosCard active:scale-95 transition border border-white/10 text-iosGray hover:text-white" title="Ver/Ocultar Mi Ganancia">
+                    <svg id="eye-icon" class="w-5 h-5 text-iosGreen" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                </button>
+                <button onclick="confirmClearAll()" class="p-2 rounded-2xl bg-iosCard active:scale-95 transition border border-white/10 text-iosRed" title="Limpiar cotización">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Widget Principal: TOTAL AL CLIENTE -->
+        <section class="bg-gradient-to-br from-[#1C1C1E] to-[#121214] rounded-3xl p-5 border border-white/10 shadow-xl space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-iosRed flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-iosRed"></span>
+                    Total al Cliente
+                </span>
+                <button onclick="toggleIVA()" id="iva-pill" class="px-2.5 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-white/10 text-iosGray">
+                    <span id="iva-dot" class="w-2 h-2 rounded-full bg-iosGray"></span>
+                    <span id="iva-label">Sin IVA</span>
+                </button>
+            </div>
+
+            <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-bold text-iosGray">$</span>
+                <span id="display-total" class="text-4xl font-extrabold tracking-tight text-white">0.00</span>
+                <span class="text-xs font-semibold text-iosGray ml-1">MXN</span>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-white/5 text-xs text-iosGray">
+                <div>Subtotal: <strong id="display-subtotal" class="text-white">$0.00</strong></div>
+                <div id="display-iva-row" class="hidden">IVA (16%): <strong id="display-iva" class="text-white">$0.00</strong></div>
+                <div><strong id="display-count" class="text-white">0</strong> conceptos</div>
+            </div>
+        </section>
+
+        <!-- Widget Privado: TU GANANCIA -->
+        <section id="profit-widget" class="bg-[#112217] rounded-3xl p-4 border border-iosGreen/25 flex items-center justify-between shadow-lg">
+            <div>
+                <p class="text-[10px] font-bold uppercase tracking-wider text-iosGreen flex items-center gap-1">
+                    <span>🔒</span> Vista Privada • Tu Ganancia
+                </p>
+                <div class="flex items-baseline gap-2 mt-1">
+                    <span id="display-profit" class="text-2xl font-extrabold text-iosGreen">$0.00</span>
+                    <span id="display-margin" class="px-2 py-0.5 rounded-full bg-iosGreen/20 text-iosGreen text-[11px] font-bold">0% margen</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-[10px] uppercase font-semibold text-iosGray">Costo Material</p>
+                <p id="display-cost" class="text-sm font-bold text-white mt-0.5">$0.00</p>
+            </div>
+        </section>
+
+        <!-- Identidad, Logos y Datos del PDF -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                    <span>📄</span> Identidad y Datos PDF
+                </h2>
+                <button onclick="toggleLogoMode()" id="btn-logo-mode" class="px-2.5 py-1 rounded-full bg-white/10 text-[10px] font-bold text-white/90 border border-white/10">
+                    Modo: Escudo + Letras
+                </button>
+            </div>
+
+            <!-- Carga de Escudo y Letras RedSin -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-[10px] font-bold text-iosGray uppercase">1. Escudo / Ícono</span>
+                        <button onclick="removeCustomLogo()" id="btn-remove-logo" class="hidden text-[10px] font-bold text-iosRed">Quitar</button>
+                    </div>
+                    <div id="logo-preview-box" class="h-12 bg-white rounded-xl flex items-center justify-center p-1.5 overflow-hidden border border-white/20"></div>
+                    <label class="block w-full py-2 text-center rounded-xl bg-iosRed/20 border border-iosRed/35 text-iosRed text-xs font-bold cursor-pointer active:scale-95 transition">
+                        <span id="label-upload-logo">Subir Escudo</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                    </label>
+                </div>
+
+                <div id="wordmark-upload-col" class="space-y-1.5">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-[10px] font-bold text-iosGray uppercase">2. Letras RedSin</span>
+                        <button onclick="removeCustomWordmark()" id="btn-remove-wordmark" class="hidden text-[10px] font-bold text-iosRed">Quitar</button>
+                    </div>
+                    <div id="wordmark-preview-box" class="h-12 bg-white rounded-xl flex items-center justify-center p-1.5 overflow-hidden border border-white/20"></div>
+                    <label class="block w-full py-2 text-center rounded-xl bg-iosRed/20 border border-iosRed/35 text-iosRed text-xs font-bold cursor-pointer active:scale-95 transition">
+                        <span id="label-upload-wordmark">Subir Letras</span>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleWordmarkUpload(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Datos del Cliente y Folio -->
+            <div class="space-y-2 pt-1">
+                <input type="text" id="client-name" oninput="syncMeta()" placeholder="Nombre del Cliente o Empresa (Ej. Residencial Los Pinos)" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5 text-white text-xs font-semibold placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
+                        <span class="text-[10px] font-semibold uppercase text-iosGray block">Folio</span>
+                        <input type="text" id="quote-folio" oninput="syncMeta()" class="w-full bg-transparent text-white text-xs font-extrabold focus:outline-none">
+                    </div>
+                    <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
+                        <span class="text-[10px] font-semibold uppercase text-iosGray block">Vigencia</span>
+                        <select id="quote-validity" onchange="syncMeta()" class="w-full bg-transparent text-white text-xs font-bold focus:outline-none">
+                            <option value="7 días naturales" class="bg-[#1C1C1E]">7 días naturales</option>
+                            <option value="15 días naturales" selected class="bg-[#1C1C1E]">15 días naturales</option>
+                            <option value="30 días naturales" class="bg-[#1C1C1E]">30 días naturales</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Editor desplegable de Términos y Condiciones -->
+            <div class="pt-1 border-t border-white/5">
+                <button type="button" onclick="toggleTermsEditor()" class="w-full flex items-center justify-between py-1.5 text-xs font-semibold text-iosGray hover:text-white transition">
+                    <span>📜 Términos y Condiciones del PDF</span>
+                    <span id="terms-arrow" class="text-iosRed text-[11px] font-bold">Editar ▾</span>
+                </button>
+                <div id="terms-editor-wrap" class="hidden pt-2 space-y-2">
+                    <textarea id="quote-terms" rows="4" oninput="syncMeta()" class="w-full bg-black/50 border border-white/10 rounded-2xl p-3 text-white text-xs leading-relaxed focus:outline-none focus:border-iosRed" placeholder="Escribe una condición por línea..."></textarea>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="resetDefaultTerms()" class="text-[11px] font-semibold text-iosRed hover:underline">Restaurar predeterminados</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Catálogo de Toque Rápido -->
+        <section class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">⚡ Toque Rápido (Catálogo)</h2>
+                <button onclick="openCustomModal()" class="text-xs font-bold text-iosRed active:opacity-70">+ Concepto libre</button>
+            </div>
+            <div id="catalog-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </section>
+
+        <!-- Conceptos Agregados -->
+        <section class="space-y-2.5">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">🧾 Conceptos en Cotización</h2>
+                <span class="text-[10px] text-iosGray">Toca un concepto para editar</span>
+            </div>
+            <div id="items-list" class="space-y-2"></div>
+        </section>
+
+    </div>
+
+    <!-- Barra Flotante Inferior -->
+    <div class="fixed bottom-0 inset-x-0 bg-black/85 ios-blur border-t border-white/10 p-3 z-40">
+        <div class="max-w-md mx-auto flex gap-2.5">
+            <button onclick="openPdfPreview(false)" class="px-4 py-3.5 rounded-2xl bg-iosCard border border-white/10 text-white font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5 shrink-0">
+                <span>👁️ Vista Previa</span>
+            </button>
+            <button onclick="openPdfPreview(true)" class="flex-1 py-3.5 rounded-2xl bg-iosRed text-white font-extrabold text-sm shadow-xl shadow-iosRed/30 active:scale-95 transition flex items-center justify-center gap-2">
+                <span>📄 Generar Cotización PDF</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Agregar / Editar Concepto -->
+    <div id="item-modal" class="fixed inset-0 bg-black/75 ios-blur z-50 hidden items-end sm:items-center justify-center p-4">
+        <div class="bg-[#1C1C1E] w-full max-w-md rounded-3xl p-5 border border-white/15 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="modal-title" class="text-base font-extrabold text-white">Nuevo Concepto</h3>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold flex items-center justify-center">×</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="text-[10px] font-bold uppercase text-iosGray block mb-1">Descripción / Concepto</label>
+                    <input type="text" id="input-name" placeholder="Ej. Cámara Bala 4MP Hikvision" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5 text-white text-sm font-semibold focus:outline-none focus:border-iosRed">
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="text-[10px] font-bold uppercase text-iosGray block mb-1">Cant.</label>
+                        <input type="number" id="input-qty" min="1" value="1" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3 py-2.5 text-white text-sm font-bold text-center focus:outline-none focus:border-iosRed">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold uppercase text-iosGray block mb-1">Tu Costo</label>
+                        <input type="number" id="input-cost" step="0.01" placeholder="0.00" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3 py-2.5 text-white text-sm font-bold focus:outline-none focus:border-iosRed">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold uppercase text-iosGray block mb-1">Precio Venta</label>
+                        <input type="number" id="input-price" step="0.01" placeholder="0.00" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3 py-2.5 text-iosGreen text-sm font-bold focus:outline-none focus:border-iosRed">
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button onclick="closeModal()" class="flex-1 py-3 rounded-2xl bg-white/10 text-white text-sm font-semibold">Cancelar</button>
+                <button onclick="saveModalItem()" class="flex-1 py-3 rounded-2xl bg-iosRed text-white text-sm font-extrabold">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Confirmar Limpiar Todo -->
+    <div id="clear-modal" class="fixed inset-0 bg-black/75 ios-blur z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#1C1C1E] w-full max-w-xs rounded-3xl p-5 border border-white/15 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-iosRed/20 text-iosRed mx-auto flex items-center justify-center text-xl font-bold">!</div>
+            <div>
+                <h3 class="text-base font-bold text-white">¿Nueva cotización?</h3>
+                <p class="text-xs text-iosGray mt-1">Se limpiarán los conceptos actuales y se generará un nuevo folio.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeClearModal()" class="flex-1 py-2.5 rounded-2xl bg-white/10 text-white text-sm font-semibold">Cancelar</button>
+                <button onclick="executeClearAll()" class="flex-1 py-2.5 rounded-2xl bg-iosRed text-white text-sm font-bold">Limpiar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Vista Previa PDF Ejecutivo -->
+    <div id="pdf-modal" class="fixed inset-0 bg-black/85 ios-blur z-50 hidden flex-col">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-[#1C1C1E]">
+            <h3 class="text-sm font-extrabold text-white">Vista Previa • Cotización PDF</h3>
+            <button onclick="closePdfModal()" class="px-3 py-1.5 rounded-full bg-white/10 text-white text-xs font-bold">Cerrar</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 bg-[#2C2C2E]">
+            <div id="pdf-render-target" class="max-w-2xl mx-auto bg-white text-slate-900 rounded-xl p-6 shadow-2xl"></div>
+        </div>
+        <div class="p-3 bg-[#1C1C1E] border-t border-white/10">
+            <div class="max-w-md mx-auto flex gap-2.5">
+                <button onclick="sharePdfNative()" class="flex-1 py-3 rounded-2xl bg-iosGreen/20 border border-iosGreen/40 text-iosGreen font-bold text-xs active:scale-95 transition">📤 Compartir WhatsApp / iOS</button>
+                <button onclick="downloadPdfDocument()" class="flex-1 py-3 rounded-2xl bg-iosRed text-white font-extrabold text-xs active:scale-95 transition shadow-lg shadow-iosRed/25">⬇️ Descargar PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'cotizador_redsin_state_v2';
+        const HISTORY_KEY = 'redsin_quotes_history_v1';
+        const DRAFT_TRANSFER_KEY = 'redsin_load_quote_draft_v1';
+
+        const DEFAULT_TERMS = [
+            'Garantía de 1 año contra defectos de fábrica en equipos instalados.',
+            'Se requiere 50% de anticipo para programación de instalación y 50% al finalizar.',
+            'Precios sujetos a cambios sin previo aviso después de la vigencia indicada.',
+            'Incluye configuración básica de visualización remota en dispositivo móvil.'
+        ].join('\n');
+
+        const REDSIN_DEFAULT_SVG = `
+            <svg viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;background:#FFFFFF;">
+                <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="5.5" stroke-linejoin="round"/>
+                <path d="M40 21L60 13L80 21" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M24 38V62C24 85 38 104 60 112C68 109 75 104 81 98" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round"/>
+                <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.5"/>
+                <path d="M51 58C51 52.5 55 49 60 49C65 49 69 52.5 69 58" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M48 64C48 56 53.2 53 60 53C66.8 53 72 56 72 64C72 68 70.5 72 68 74" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+        `;
+
+        const DEFAULT_CATALOG = [
+            { id: 'cam', icon: '📹', name: 'Cámara IP / Wi-Fi', cost: 680, price: 1150 },
+            { id: 'dvr', icon: '🗄️', name: 'DVR / NVR 4 Canales', cost: 1150, price: 1850 },
+            { id: 'cab', icon: '🔌', name: 'Cableado + Conectores', cost: 280, price: 550 },
+            { id: 'psu', icon: '⚡', name: 'Fuente Poder / Caja', cost: 190, price: 380 },
+            { id: 'hdd', icon: '💾', name: 'Disco Duro 1TB CCTV', cost: 890, price: 1350 },
+            { id: 'ins', icon: '🛠️', name: 'Mano de Obra / Inst.', cost: 0, price: 850 }
+        ];
+
+        let state = {
+            items: [],
+            includeIVA: false,
+            showProfit: true,
+            clientName: '',
+            folio: '',
+            validity: '15 días naturales',
+            termsText: DEFAULT_TERMS,
+            customLogoDataUrl: null,
+            customWordmarkDataUrl: null,
+            combinedLogoMode: false,
+            editingIndex: null
+        };
+
+        function generateDefaultFolio() {
+            const year = new Date().getFullYear();
+            const rand = String(Math.floor(100 + Math.random() * 899));
+            return `COT-${year}-${rand}`;
+        }
+
+        function formatMoney(amount) {
+            return Number(amount || 0).toLocaleString('es-MX', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function getTermsLines() {
+            return (state.termsText || '')
+                .split('\n')
+                .map(line => line.trim())
+                .filter(Boolean);
+        }
+
+        function saveState() {
+            try {
+                const copy = { ...state };
+                delete copy.editingIndex;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+            } catch (e) {
+                console.warn('No se pudo guardar en localStorage:', e);
+                showToast('Memoria llena: usa imágenes más ligeras', '⚠️');
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {}
+
+            if (!state.folio) state.folio = generateDefaultFolio();
+            if (!state.termsText) state.termsText = DEFAULT_TERMS;
+
+            // Revisar si venimos desde historial.html para editar o duplicar
+            try {
+                const draftRaw = localStorage.getItem(DRAFT_TRANSFER_KEY);
+                if (draftRaw) {
+                    const draft = JSON.parse(draftRaw);
+                    localStorage.removeItem(DRAFT_TRANSFER_KEY);
+                    if (draft && draft.quote) {
+                        state.items = Array.isArray(draft.quote.items) ? draft.quote.items : [];
+                        state.clientName = draft.quote.clientName || '';
+                        state.includeIVA = Boolean(draft.quote.includeIVA);
+                        state.validity = draft.quote.validity || '15 días naturales';
+                        state.folio = draft.mode === 'duplicate'
+                            ? generateDefaultFolio()
+                            : (draft.quote.folio || generateDefaultFolio());
+                        saveState();
+                        showToast(draft.mode === 'duplicate' ? 'Cotización duplicada' : 'Cotización cargada', '✓');
+                    }
+                }
+            } catch (e) {}
+
+            document.getElementById('client-name').value = state.clientName || '';
+            document.getElementById('quote-folio').value = state.folio || '';
+            document.getElementById('quote-validity').value = state.validity || '15 días naturales';
+            document.getElementById('quote-terms').value = state.termsText || DEFAULT_TERMS;
+
+            updateBrandUI();
+        }
+
+        function syncMeta() {
+            state.clientName = document.getElementById('client-name').value;
+            state.folio = document.getElementById('quote-folio').value;
+            state.validity = document.getElementById('quote-validity').value;
+            state.termsText = document.getElementById('quote-terms').value;
+            saveState();
+        }
+
+        function toggleTermsEditor() {
+            const wrap = document.getElementById('terms-editor-wrap');
+            const arrow = document.getElementById('terms-arrow');
+            const isHidden = wrap.classList.toggle('hidden');
+            arrow.textContent = isHidden ? 'Editar ▾' : 'Ocultar ▴';
+        }
+
+        function resetDefaultTerms() {
+            state.termsText = DEFAULT_TERMS;
+            document.getElementById('quote-terms').value = DEFAULT_TERMS;
+            saveState();
+            showToast('Términos restaurados', '✓');
+        }
+
+        // Compresión optimizada a JPEG sobre blanco puro (20-40KB) para Safari iOS
+        function normalizeUploadedImageOnWhite(file, maxDim = 420) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = reject;
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onerror = reject;
+                    img.onload = () => {
+                        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                        const w = Math.max(1, Math.round(img.width * scale));
+                        const h = Math.max(1, Math.round(img.height * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.85));
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleLogoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                state.customLogoDataUrl = await normalizeUploadedImageOnWhite(file, 420);
+                saveState();
+                updateBrandUI();
+                showToast('Escudo actualizado', '✓');
+            } catch (e) {
+                showToast('No se pudo cargar la imagen', '⚠️');
+            }
+            event.target.value = '';
+        }
+
+        async function handleWordmarkUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                state.customWordmarkDataUrl = await normalizeUploadedImageOnWhite(file, 520);
+                saveState();
+                updateBrandUI();
+                showToast('Letras actualizadas', '✓');
+            } catch (e) {
+                showToast('No se pudo cargar la imagen', '⚠️');
+            }
+            event.target.value = '';
+        }
+
+        function removeCustomLogo() {
+            state.customLogoDataUrl = null;
+            saveState();
+            updateBrandUI();
+            showToast('Escudo restaurado', '✓');
+        }
+
+        function removeCustomWordmark() {
+            state.customWordmarkDataUrl = null;
+            saveState();
+            updateBrandUI();
+            showToast('Letras restauradas', '✓');
+        }
+
+        function toggleLogoMode() {
+            state.combinedLogoMode = !state.combinedLogoMode;
+            saveState();
+            updateBrandUI();
+        }
+
+        function updateBrandUI() {
+            const headerWrap = document.getElementById('header-logo-wrap');
+            const logoBox = document.getElementById('logo-preview-box');
+            const wmBox = document.getElementById('wordmark-preview-box');
+            const wmCol = document.getElementById('wordmark-upload-col');
+            const modeBtn = document.getElementById('btn-logo-mode');
+
+            if (state.customLogoDataUrl) {
+                headerWrap.innerHTML = `<img src="${state.customLogoDataUrl}" alt="RedSin" class="w-full h-full object-contain bg-white">`;
+                logoBox.innerHTML = `<img src="${state.customLogoDataUrl}" alt="Escudo" class="max-h-9 w-auto object-contain">`;
+                document.getElementById('btn-remove-logo').classList.remove('hidden');
+                document.getElementById('label-upload-logo').textContent = 'Cambiar Escudo';
+                document.getElementById('app-favicon').setAttribute('href', state.customLogoDataUrl);
+                document.getElementById('apple-touch-icon').setAttribute('href', state.customLogoDataUrl);
+            } else {
+                headerWrap.innerHTML = `<div class="w-8 h-8">${REDSIN_DEFAULT_SVG}</div>`;
+                logoBox.innerHTML = `<div class="w-8 h-8">${REDSIN_DEFAULT_SVG}</div>`;
+                document.getElementById('btn-remove-logo').classList.add('hidden');
+                document.getElementById('label-upload-logo').textContent = 'Subir Escudo';
+            }
+
+            if (state.customWordmarkDataUrl) {
+                wmBox.innerHTML = `<img src="${state.customWordmarkDataUrl}" alt="RedSin" class="max-h-8 w-auto object-contain">`;
+                document.getElementById('btn-remove-wordmark').classList.remove('hidden');
+                document.getElementById('label-upload-wordmark').textContent = 'Cambiar Letras';
+            } else {
+                wmBox.innerHTML = `<span class="text-sm font-black tracking-tight text-slate-900">Red<span class="text-[#DC2626]">Sin</span></span>`;
+                document.getElementById('btn-remove-wordmark').classList.add('hidden');
+                document.getElementById('label-upload-wordmark').textContent = 'Subir Letras';
+            }
+
+            if (state.combinedLogoMode) {
+                modeBtn.textContent = 'Modo: 1 Imagen';
+                wmCol.classList.add('opacity-40', 'pointer-events-none');
+            } else {
+                modeBtn.textContent = 'Modo: Escudo + Letras';
+                wmCol.classList.remove('opacity-40', 'pointer-events-none');
+            }
+        }
+
+        function recordQuoteInHistory(status = 'Enviada') {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                let list = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(list)) list = [];
+
+                const subtotal = state.items.reduce((acc, i) => acc + (i.price * i.qty), 0);
+                const totalCost = state.items.reduce((acc, i) => acc + (i.cost * i.qty), 0);
+                const iva = state.includeIVA ? subtotal * 0.16 : 0;
+                const total = subtotal + iva;
+                const profit = subtotal - totalCost;
+
+                const folioClean = (state.folio || generateDefaultFolio()).trim();
+                const existingIdx = list.findIndex(q => q.folio === folioClean);
+                const entry = {
+                    id: existingIdx !== -1 ? list[existingIdx].id : `q_${Date.now()}`,
+                    folio: folioClean,
+                    clientName: state.clientName.trim() || 'Público en General',
+                    validity: state.validity,
+                    includeIVA: state.includeIVA,
+                    items: state.items,
+                    subtotal,
+                    iva,
+                    total,
+                    profit,
+                    status: existingIdx !== -1 ? list[existingIdx].status : status,
+                    createdAt: existingIdx !== -1 ? list[existingIdx].createdAt : new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+
+                if (existingIdx !== -1) {
+                    list[existingIdx] = entry;
+                } else {
+                    list.unshift(entry);
+                }
+
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+            } catch (e) {
+                console.warn('No se pudo guardar en historial:', e);
+            }
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('catalog-grid');
+            grid.innerHTML = DEFAULT_CATALOG.map(item => `
+                <button onclick="addCatalogItem('${item.id}')" class="bg-iosCard active:scale-95 transition border border-white/10 rounded-2xl p-3 text-left flex items-center gap-2.5 hover:border-iosRed/40">
+                    <div class="w-9 h-9 rounded-xl bg-black/45 flex items-center justify-center text-lg shrink-0">${item.icon}</div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-white truncate">${item.name}</p>
+                        <p class="text-[11px] font-extrabold text-iosRed">$${formatMoney(item.price)}</p>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function addCatalogItem(id) {
+            const prod = DEFAULT_CATALOG.find(p => p.id === id);
+            if (!prod) return;
+            const existing = state.items.find(i => i.name === prod.name && i.price === prod.price);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                state.items.push({ name: prod.name, qty: 1, cost: prod.cost, price: prod.price });
+            }
+            saveState();
+            renderAll();
+            showToast(`+1 ${prod.name}`, '✓');
+        }
+
+        function updateQty(index, delta) {
+            if (!state.items[index]) return;
+            state.items[index].qty += delta;
+            if (state.items[index].qty <= 0) {
+                state.items.splice(index, 1);
+            }
+            saveState();
+            renderAll();
+        }
+
+        function toggleIVA() {
+            state.includeIVA = !state.includeIVA;
+            saveState();
+            renderAll();
+        }
+
+        function toggleProfitModal() {
+            state.showProfit = !state.showProfit;
+            saveState();
+            renderAll();
+        }
+
+        function renderAll() {
+            const listEl = document.getElementById('items-list');
+            if (state.items.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-iosCard/60 border border-dashed border-white/10 rounded-3xl p-6 text-center">
+                        <p class="text-xs text-iosGray">Toca un equipo del catálogo o agrega un <strong class="text-iosRed">+ Concepto libre</strong> para comenzar.</p>
+                    </div>
+                `;
+            } else {
+                listEl.innerHTML = state.items.map((item, idx) => {
+                    const lineTotal = item.qty * item.price;
+                    return `
+                        <div class="bg-iosCard rounded-2xl p-3 border border-white/10 flex items-center justify-between gap-2">
+                            <div onclick="openEditModal(${idx})" class="min-w-0 flex-1 cursor-pointer">
+                                <p class="text-xs font-bold text-white truncate">${item.name}</p>
+                                <p class="text-[11px] text-iosGray">$${formatMoney(item.price)} c/u</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <div class="flex items-center bg-black/50 rounded-xl border border-white/10 p-0.5">
+                                    <button onclick="updateQty(${idx}, -1)" class="w-7 h-7 rounded-lg text-white font-bold text-base flex items-center justify-center active:bg-white/15">−</button>
+                                    <span class="w-6 text-center text-xs font-extrabold text-white">${item.qty}</span>
+                                    <button onclick="updateQty(${idx}, 1)" class="w-7 h-7 rounded-lg text-iosRed font-bold text-base flex items-center justify-center active:bg-white/15">+</button>
+                                </div>
+                                <span class="text-sm font-extrabold text-white w-20 text-right">$${formatMoney(lineTotal)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const subtotal = state.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const totalCost = state.items.reduce((acc, item) => acc + (item.cost * item.qty), 0);
+            const ivaAmount = state.includeIVA ? subtotal * 0.16 : 0;
+            const grandTotal = subtotal + ivaAmount;
+            const netProfit = subtotal - totalCost;
+            const marginPct = subtotal > 0 ? Math.round((netProfit / subtotal) * 100) : 0;
+            const totalItemsCount = state.items.reduce((acc, item) => acc + item.qty, 0);
+
+            document.getElementById('display-subtotal').textContent = `$${formatMoney(subtotal)}`;
+            document.getElementById('display-total').textContent = formatMoney(grandTotal);
+            document.getElementById('display-count').textContent = totalItemsCount;
+
+            const ivaPill = document.getElementById('iva-pill');
+            const ivaDot = document.getElementById('iva-dot');
+            const ivaLabel = document.getElementById('iva-label');
+            const ivaRow = document.getElementById('display-iva-row');
+
+            if (state.includeIVA) {
+                ivaPill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-iosRed/20 text-iosRed border border-iosRed/30';
+                ivaDot.className = 'w-2 h-2 rounded-full bg-iosRed';
+                ivaLabel.textContent = '+16% IVA';
+                ivaRow.classList.remove('hidden');
+                document.getElementById('display-iva').textContent = `$${formatMoney(ivaAmount)}`;
+            } else {
+                ivaPill.className = 'px-2.5 py-1 rounded-full text-xs font-semibold transition flex items-center gap-1.5 bg-white/10 text-iosGray';
+                ivaDot.className = 'w-2 h-2 rounded-full bg-iosGray';
+                ivaLabel.textContent = 'Sin IVA';
+                ivaRow.classList.add('hidden');
+            }
+
+            const profitWidget = document.getElementById('profit-widget');
+            const eyeIcon = document.getElementById('eye-icon');
+            if (state.showProfit) {
+                profitWidget.classList.remove('hidden');
+                document.getElementById('display-profit').textContent = `$${formatMoney(netProfit)}`;
+                document.getElementById('display-margin').textContent = `${marginPct}% margen`;
+                document.getElementById('display-cost').textContent = `$${formatMoney(totalCost)}`;
+                eyeIcon.classList.add('text-iosGreen');
+            } else {
+                profitWidget.classList.add('hidden');
+                eyeIcon.classList.remove('text-iosGreen');
+            }
+        }
+
+        function openCustomModal() {
+            state.editingIndex = null;
+            document.getElementById('modal-title').textContent = 'Nuevo Concepto';
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-qty').value = 1;
+            document.getElementById('input-cost').value = '';
+            document.getElementById('input-price').value = '';
+            const modal = document.getElementById('item-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openEditModal(index) {
+            const item = state.items[index];
+            if (!item) return;
+            state.editingIndex = index;
+            document.getElementById('modal-title').textContent = 'Editar Concepto';
+            document.getElementById('input-name').value = item.name;
+            document.getElementById('input-qty').value = item.qty;
+            document.getElementById('input-cost').value = item.cost;
+            document.getElementById('input-price').value = item.price;
+            const modal = document.getElementById('item-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('item-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveModalItem() {
+            const name = document.getElementById('input-name').value.trim();
+            const qty = Math.max(1, parseInt(document.getElementById('input-qty').value, 10) || 1);
+            const cost = Math.max(0, parseFloat(document.getElementById('input-cost').value) || 0);
+            const price = Math.max(0, parseFloat(document.getElementById('input-price').value) || 0);
+
+            if (!name) {
+                showToast('Escribe una descripción', '⚠️');
+                return;
+            }
+
+            const newItem = { name, qty, cost, price };
+            if (state.editingIndex !== null) {
+                state.items[state.editingIndex] = newItem;
+                showToast('Concepto actualizado', '✓');
+            } else {
+                state.items.push(newItem);
+                showToast('Concepto agregado', '✓');
+            }
+
+            saveState();
+            renderAll();
+            closeModal();
+        }
+
+        function confirmClearAll() {
+            const modal = document.getElementById('clear-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeClearModal() {
+            const modal = document.getElementById('clear-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executeClearAll() {
+            state.items = [];
+            state.folio = generateDefaultFolio();
+            document.getElementById('quote-folio').value = state.folio;
+            saveState();
+            renderAll();
+            closeClearModal();
+            showToast('Cotización reiniciada', '🗑️');
+        }
+
+        function renderSourceToWhitePngWithRatio(sourceUrl, isSvgString = false, targetHeight = 220) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    const natW = img.naturalWidth || 120;
+                    const natH = img.naturalHeight || 130;
+                    const ratio = natW / natH;
+                    const canvasH = targetHeight;
+                    const canvasW = Math.max(1, Math.round(canvasH * ratio));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvasW;
+                    canvas.height = canvasH;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, canvasW, canvasH);
+                    ctx.drawImage(img, 0, 0, canvasW, canvasH);
+                    resolve({ dataUrl: canvas.toDataURL('image/png'), ratio });
+                };
+                img.onerror = () => resolve(null);
+                if (isSvgString) {
+                    const svgBlob = new Blob([sourceUrl], { type: 'image/svg+xml;charset=utf-8' });
+                    img.src = URL.createObjectURL(svgBlob);
+                } else {
+                    img.src = sourceUrl;
+                }
+            });
+        }
+
+        async function buildVectorPdf() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const margin = 15;
+            let cursorY = 16;
+
+            doc.setFillColor(220, 38, 38);
+            doc.rect(0, 0, pageWidth, 4, 'F');
+
+            const iconSource = state.customLogoDataUrl
+                ? await renderSourceToWhitePngWithRatio(state.customLogoDataUrl, false, 240)
+                : await renderSourceToWhitePngWithRatio(REDSIN_DEFAULT_SVG, true, 240);
+
+            let textStartX = margin;
+            if (iconSource) {
+                const logoH = 18;
+                const logoW = Math.min(52, logoH * iconSource.ratio);
+                doc.addImage(iconSource.dataUrl, 'PNG', margin, cursorY, logoW, logoH);
+                textStartX = margin + logoW + 4;
+            }
+
+            if (!state.combinedLogoMode) {
+                if (state.customWordmarkDataUrl) {
+                    const wordmarkSource = await renderSourceToWhitePngWithRatio(state.customWordmarkDataUrl, false, 160);
+                    if (wordmarkSource) {
+                        const wmH = 8.5;
+                        const wmW = Math.min(55, wmH * wordmarkSource.ratio);
+                        doc.addImage(wordmarkSource.dataUrl, 'PNG', textStartX, cursorY + 1, wmW, wmH);
+                    }
+                } else {
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(18);
+                    doc.setTextColor(17, 24, 39);
+                    doc.text('Red', textStartX, cursorY + 7);
+                    const redWidth = doc.getTextWidth('Red');
+                    doc.setTextColor(220, 38, 38);
+                    doc.text('Sin', textStartX + redWidth, cursorY + 7);
+                }
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8);
+                doc.setTextColor(220, 38, 38);
+                doc.text('SEGURIDAD ELECTRÓNICA', textStartX, cursorY + 12.5);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text('CCTV • Control de Acceso • Redes y Telecomunicaciones', textStartX, cursorY + 16.8);
+            }
+
+            const rightX = pageWidth - margin;
+            doc.setFillColor(17, 24, 39);
+            doc.roundedRect(rightX - 44, cursorY, 44, 7, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(255, 255, 255);
+            doc.text('COTIZACIÓN FORMAL', rightX - 22, cursorY + 4.8, { align: 'center' });
+
+            const todayStr = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
+            doc.setFontSize(9);
+            doc.setTextColor(220, 38, 38);
+            doc.text(`Folio: ${state.folio || 'COT-2026-001'}`, rightX, cursorY + 11.5, { align: 'right' });
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(71, 85, 105);
+            doc.text(`Fecha: ${todayStr}`, rightX, cursorY + 15.8, { align: 'right' });
+            doc.text(`Vigencia: ${state.validity}`, rightX, cursorY + 19.8, { align: 'right' });
+
+            cursorY += 24;
+            doc.setDrawColor(17, 24, 39);
+            doc.setLineWidth(0.6);
+            doc.line(margin, cursorY, pageWidth - margin, cursorY);
+            cursorY += 5;
+
+            doc.setFillColor(248, 250, 252);
+            doc.roundedRect(margin, cursorY, pageWidth - (margin * 2), 14, 2, 2, 'F');
+            doc.setFillColor(220, 38, 38);
+            doc.rect(margin, cursorY, 1.8, 14, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text('PREPARADO PARA:', margin + 5, cursorY + 5);
+            doc.text('MONEDA:', pageWidth - margin - 4, cursorY + 5, { align: 'right' });
+
+            doc.setFontSize(10.5);
+            doc.setTextColor(17, 24, 39);
+            doc.text(state.clientName.trim() || 'Público en General / Cliente', margin + 5, cursorY + 10.8);
+            doc.setFontSize(9.5);
+            doc.text('Pesos Mexicanos (MXN)', pageWidth - margin - 4, cursorY + 10.8, { align: 'right' });
+
+            cursorY += 19;
+
+            const rows = state.items.map(item => [
+                String(item.qty),
+                item.name,
+                `$${formatMoney(item.price)}`,
+                `$${formatMoney(item.qty * item.price)}`
+            ]);
+
+            doc.autoTable({
+                startY: cursorY,
+                margin: { left: margin, right: margin },
+                head: [['CANT.', 'DESCRIPCIÓN / CONCEPTO', 'P. UNITARIO', 'IMPORTE']],
+                body: rows,
+                theme: 'striped',
+                headStyles: { fillColor: [17, 24, 39], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5, halign: 'left' },
+                columnStyles: {
+                    0: { halign: 'center', cellWidth: 18, fontStyle: 'bold' },
+                    1: { halign: 'left' },
+                    2: { halign: 'right', cellWidth: 32 },
+                    3: { halign: 'right', cellWidth: 34, fontStyle: 'bold' }
+                },
+                styles: { fontSize: 9, cellPadding: 3.5, textColor: [30, 41, 59] },
+                alternateRowStyles: { fillColor: [248, 250, 252] }
+            });
+
+            let finalY = doc.lastAutoTable.finalY + 8;
+            const subtotal = state.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const ivaAmount = state.includeIVA ? subtotal * 0.16 : 0;
+            const grandTotal = subtotal + ivaAmount;
+
+            const totalsBoxX = pageWidth - margin - 72;
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text('Subtotal:', totalsBoxX, finalY);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(17, 24, 39);
+            doc.text(`$${formatMoney(subtotal)}`, pageWidth - margin, finalY, { align: 'right' });
+
+            finalY += 6;
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(71, 85, 105);
+            doc.text('IVA (16%):', totalsBoxX, finalY);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(17, 24, 39);
+            doc.text(state.includeIVA ? `$${formatMoney(ivaAmount)}` : 'No incluido', pageWidth - margin, finalY, { align: 'right' });
+
+            finalY += 4;
+            doc.setFillColor(220, 38, 38);
+            doc.roundedRect(totalsBoxX - 3, finalY, 75, 10, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.setTextColor(255, 255, 255);
+            doc.text('TOTAL:', totalsBoxX + 1, finalY + 6.8);
+            doc.text(`$${formatMoney(grandTotal)} MXN`, pageWidth - margin - 2, finalY + 6.8, { align: 'right' });
+
+            const termsList = getTermsLines();
+            if (termsList.length > 0) {
+                let termsY = finalY + 18;
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8.5);
+                doc.setTextColor(17, 24, 39);
+                doc.text('TÉRMINOS, CONDICIONES Y GARANTÍA', margin, termsY);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8);
+                doc.setTextColor(71, 85, 105);
+                termsY += 5;
+                termsList.forEach((rawLine) => {
+                    const wrappedLines = doc.splitTextToSize(`• ${rawLine}`, pageWidth - (margin * 2));
+                    doc.text(wrappedLines, margin, termsY);
+                    termsY += wrappedLines.length * 4.3;
+                });
+            }
+
+            const pageHeight = doc.internal.pageSize.getHeight();
+            doc.setDrawColor(226, 232, 240);
+            doc.line(margin, pageHeight - 16, pageWidth - margin, pageHeight - 16);
+            doc.setFontSize(7.5);
+            doc.setTextColor(148, 163, 184);
+            doc.text('RedSin Seguridad Electrónica • Soluciones Profesionales en Protección', margin, pageHeight - 11);
+            doc.text(`Documento generado digitalmente • ${state.folio || 'COT-2026-001'}`, pageWidth - margin, pageHeight - 11, { align: 'right' });
+
+            return doc;
+        }
+
+        function renderHtmlPreview() {
+            const target = document.getElementById('pdf-render-target');
+            const subtotal = state.items.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            const ivaAmount = state.includeIVA ? subtotal * 0.16 : 0;
+            const grandTotal = subtotal + ivaAmount;
+            const todayStr = new Date().toLocaleDateString('es-MX', { day: '2-digit', month: 'long', year: 'numeric' });
+
+            const logoHtml = state.customLogoDataUrl
+                ? `<img src="${state.customLogoDataUrl}" alt="Logo RedSin" style="height: 54px; width: auto; object-fit: contain; background: #FFFFFF;">`
+                : `<div style="width: 52px; height: 56px; background: #FFFFFF;">${REDSIN_DEFAULT_SVG}</div>`;
+
+            const wordmarkHtml = state.combinedLogoMode ? '' : `
+                <div>
+                    ${state.customWordmarkDataUrl
+                        ? `<img src="${state.customWordmarkDataUrl}" alt="RedSin" style="height: 28px; width: auto; object-fit: contain; margin-bottom: 2px;">`
+                        : `<div style="font-size: 24px; font-weight: 800; line-height: 1; color: #111827;">Red<span style="color: #DC2626;">Sin</span></div>`
+                    }
+                    <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #DC2626; margin-top: 2px;">SEGURIDAD ELECTRÓNICA</div>
+                    <div style="font-size: 10px; color: #64748B;">CCTV • Control de Acceso • Redes y Telecomunicaciones</div>
+                </div>
+            `;
+
+            const rowsHtml = state.items.map((item, idx) => `
+                <tr style="background: ${idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF'}; border-bottom: 1px solid #E2E8F0;">
+                    <td style="padding: 10px 8px; text-align: center; font-weight: 700; color: #111827;">${item.qty}</td>
+                    <td style="padding: 10px 8px; color: #1E293B; font-weight: 500;">${item.name}</td>
+                    <td style="padding: 10px 8px; text-align: right; color: #475569;">$${formatMoney(item.price)}</td>
+                    <td style="padding: 10px 8px; text-align: right; font-weight: 700; color: #111827;">$${formatMoney(item.qty * item.price)}</td>
+                </tr>
+            `).join('');
+
+            target.innerHTML = `
+                <div style="border-top: 6px solid #DC2626; padding-top: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid #111827; padding-bottom: 16px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            ${logoHtml}
+                            ${wordmarkHtml}
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="display: inline-block; background: #111827; color: #FFFFFF; font-size: 10px; font-weight: 800; padding: 5px 12px; border-radius: 6px; letter-spacing: 0.05em;">COTIZACIÓN FORMAL</span>
+                            <div style="font-size: 12px; font-weight: 800; color: #DC2626; margin-top: 6px;">Folio: ${state.folio || 'COT-2026-001'}</div>
+                            <div style="font-size: 11px; color: #475569;">Fecha: ${todayStr}</div>
+                            <div style="font-size: 11px; color: #475569;">Vigencia: ${state.validity}</div>
+                        </div>
+                    </div>
+
+                    <div style="background: #F8FAFC; border-left: 4px solid #DC2626; border-radius: 8px; padding: 12px 16px; margin: 16px 0; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 10px; font-weight: 700; color: #64748B;">PREPARADO PARA:</div>
+                            <div style="font-size: 15px; font-weight: 800; color: #111827;">${state.clientName.trim() || 'Público en General / Cliente'}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 10px; font-weight: 700; color: #64748B;">MONEDA:</div>
+                            <div style="font-size: 13px; font-weight: 700; color: #111827;">Pesos Mexicanos (MXN)</div>
+                        </div>
+                    </div>
+
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+                        <thead>
+                            <tr style="background: #111827; color: #FFFFFF; font-size: 11px;">
+                                <th style="padding: 10px 8px; text-align: center; width: 60px;">CANT.</th>
+                                <th style="padding: 10px 8px; text-align: left;">DESCRIPCIÓN / CONCEPTO</th>
+                                <th style="padding: 10px 8px; text-align: right; width: 110px;">P. UNITARIO</th>
+                                <th style="padding: 10px 8px; text-align: right; width: 115px;">IMPORTE</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+
+                    <div style="display: flex; justify-content: flex-end; margin-bottom: 24px;">
+                        <div style="width: 240px; font-size: 13px;">
+                            <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #475569;">
+                                <span>Subtotal:</span>
+                                <strong style="color: #111827;">$${formatMoney(subtotal)}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; padding: 4px 0; color: #475569;">
+                                <span>IVA (16%):</span>
+                                <strong style="color: #111827;">${state.includeIVA ? `$${formatMoney(ivaAmount)}` : 'No incluido'}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; background: #DC2626; color: #FFFFFF; padding: 10px 12px; border-radius: 8px; margin-top: 6px; font-weight: 800; font-size: 14px;">
+                                <span>TOTAL:</span>
+                                <span>$${formatMoney(grandTotal)} MXN</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${getTermsLines().length > 0 ? `
+                    <div style="border-top: 1px solid #E2E8F0; padding-top: 14px; font-size: 11px; color: #475569;">
+                        <div style="font-weight: 800; color: #111827; margin-bottom: 4px;">TÉRMINOS, CONDICIONES Y GARANTÍA</div>
+                        <ul style="margin: 0; padding-left: 16px; line-height: 1.6;">
+                            ${getTermsLines().map(line => `<li>${line}</li>`).join('')}
+                        </ul>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        async function openPdfPreview(autoDownload = false) {
+            if (state.items.length === 0) {
+                showToast('Agrega al menos 1 concepto', '⚠️');
+                return;
+            }
+            renderHtmlPreview();
+            const modal = document.getElementById('pdf-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (autoDownload) await downloadPdfDocument();
+        }
+
+        function closePdfModal() {
+            const modal = document.getElementById('pdf-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function getPdfFilename() {
+            const cleanClient = (state.clientName.trim() || 'Cliente')
+                .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s_-]/g, '')
+                .replace(/\s+/g, '_');
+            return `Cotizacion_RedSin_${cleanClient}.pdf`;
+        }
+
+        async function downloadPdfDocument() {
+            try {
+                const doc = await buildVectorPdf();
+                doc.save(getPdfFilename());
+                recordQuoteInHistory('Enviada');
+                showToast('PDF descargado y guardado', '📄');
+            } catch (err) {
+                console.error('Error generando PDF:', err);
+                showToast('Error al generar PDF', '⚠️');
+            }
+        }
+
+        async function sharePdfNative() {
+            try {
+                const doc = await buildVectorPdf();
+                const blob = doc.output('blob');
+                const filename = getPdfFilename();
+                const file = new File([blob], filename, { type: 'application/pdf' });
+                recordQuoteInHistory('Enviada');
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        title: `Cotización ${state.folio} - RedSin`,
+                        text: `Cotización formal de RedSin Seguridad Electrónica (${state.folio})`,
+                        files: [file]
+                    });
+                } else {
+                    doc.save(filename);
+                    showToast('PDF descargado para enviar', '📤');
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    await downloadPdfDocument();
+                }
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(msg, icon = '✓') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('opacity-0', '-translate-y-8');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-8');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        loadState();
+        renderCatalog();
+        renderAll();
+    </script>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RedSin CRM">
+    <title>RedSin • Historial y Seguimiento</title>
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 130'%3E%3Cpath d='M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z' fill='%23FFFFFF' stroke='%23DC2626' stroke-width='7' stroke-linejoin='round'/%3E%3Ccircle cx='60' cy='63' r='18' fill='none' stroke='%23DC2626' stroke-width='3.5'/%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        iosBg: '#000000',
+                        iosCard: '#1C1C1E',
+                        iosBlue: '#DC2626',
+                        iosGreen: '#30D158',
+                        iosOrange: '#FF9F0A',
+                        iosRed: '#DC2626',
+                        iosGray: '#8E8E93',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #FFFFFF;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .ios-blur {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-28 font-sans antialiased">
+
+    <!-- Toast estilo Dynamic Island -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-8 pointer-events-none">
+        <div class="bg-[#2C2C2E]/95 ios-blur border border-white/15 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <span id="toast-icon" class="text-iosGreen text-base">✓</span>
+            <span id="toast-msg">Actualizado</span>
+        </div>
+    </div>
+
+    <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
+
+        <!-- Header con navegación directa a index.html (Cotizador) -->
+        <header class="flex items-center justify-between px-1 gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div id="header-logo-wrap" class="w-10 h-10 rounded-2xl bg-white border border-white/20 flex items-center justify-center shadow-lg overflow-hidden shrink-0 p-1">
+                    <svg class="w-7 h-7" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
+                        <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="3.5"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-iosRed truncate">RedSin CRM</p>
+                    <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight truncate">Historial & Cierres</h1>
+                </div>
+            </div>
+            <a href="./index.html" class="px-3.5 py-2.5 rounded-2xl bg-iosRed active:scale-95 transition text-white font-bold text-xs shadow-lg shadow-iosRed/25 flex items-center gap-1.5 shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span>Menú</span>
+            </a>
+        </header>
+
+        <!-- Widgets KPI de Ventas y Cotizaciones Abiertas -->
+        <section class="grid grid-cols-2 gap-3">
+            <!-- Total Cotizado Abierto (Pendiente / Enviada) -->
+            <div class="bg-iosCard rounded-3xl p-4 border border-white/10">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-iosOrange flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-iosOrange"></span>
+                    Por Cerrar
+                </span>
+                <p id="kpi-open-amount" class="text-xl font-extrabold text-white mt-1">$0.00</p>
+                <p id="kpi-open-count" class="text-[11px] text-iosGray mt-0.5">0 cotizaciones activas</p>
+            </div>
+
+            <!-- Total Aprobado / Cerrado -->
+            <div class="bg-[#162219] rounded-3xl p-4 border border-iosGreen/25">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-iosGreen flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-iosGreen"></span>
+                    Aprobadas
+                </span>
+                <p id="kpi-won-amount" class="text-xl font-extrabold text-iosGreen mt-1">$0.00</p>
+                <p id="kpi-won-profit" class="text-[11px] text-white/80 mt-0.5">Ganancia: $0.00</p>
+            </div>
+        </section>
+
+        <!-- Buscador + Filtros por Estado -->
+        <section class="space-y-2.5">
+            <div class="relative">
+                <input type="text" id="search-input" oninput="renderHistory()" placeholder="Buscar por cliente, folio o equipo..." class="w-full bg-iosCard border border-white/10 rounded-2xl pl-10 pr-4 py-3 text-white text-xs font-medium placeholder:text-iosGray focus:outline-none focus:border-iosRed">
+                <svg class="w-4 h-4 text-iosGray absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                </svg>
+            </div>
+
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button onclick="setFilter('ALL')" id="filter-ALL" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-black shrink-0">Todas</button>
+                <button onclick="setFilter('Enviada')" id="filter-Enviada" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-iosCard text-iosGray border border-white/10 shrink-0">📤 Enviadas</button>
+                <button onclick="setFilter('Aprobada')" id="filter-Aprobada" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-iosCard text-iosGray border border-white/10 shrink-0">✅ Aprobadas</button>
+                <button onclick="setFilter('Pendiente')" id="filter-Pendiente" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-iosCard text-iosGray border border-white/10 shrink-0">⏳ Pendientes</button>
+                <button onclick="setFilter('Rechazada')" id="filter-Rechazada" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-iosCard text-iosGray border border-white/10 shrink-0">❌ Perdidas</button>
+            </div>
+        </section>
+
+        <!-- Lista de Cotizaciones Guardadas -->
+        <section id="history-list" class="space-y-3">
+            <!-- Renderizado dinámicamente -->
+        </section>
+
+    </div>
+
+    <!-- Barra Inferior de Navegación Interconectada -->
+    <nav class="fixed bottom-0 inset-x-0 bg-black/85 ios-blur border-t border-white/10 px-3 py-2.5 z-40">
+        <div class="max-w-md mx-auto grid grid-cols-4 gap-1.5">
+            <a href="./index.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+                <span>🧾</span>
+                <span>Cotizador</span>
+            </a>
+            <div class="py-2 rounded-2xl bg-iosRed/20 border border-iosRed/40 text-iosRed font-bold text-[11px] flex flex-col items-center justify-center gap-0.5">
+                <span>📊</span>
+                <span>Historial</span>
+            </div>
+            <a href="./etiquetas_qr.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+                <span>🏷️</span>
+                <span>QR Rack</span>
+            </a>
+            <a href="./acta_entrega.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+                <span>✍️</span>
+                <span>Entrega</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Modal Confirmación Eliminar Registro -->
+    <div id="delete-modal" class="fixed inset-0 bg-black/75 ios-blur z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#1C1C1E] w-full max-w-xs rounded-3xl p-5 border border-white/15 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-iosRed/20 text-iosRed mx-auto flex items-center justify-center text-xl font-bold">!</div>
+            <div>
+                <h3 class="text-base font-bold text-white">¿Eliminar del historial?</h3>
+                <p class="text-xs text-iosGray mt-1">Esta cotización se borrará permanentemente de tu dispositivo.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-2xl bg-white/10 text-white text-sm font-semibold">Cancelar</button>
+                <button onclick="confirmDeleteEntry()" class="flex-1 py-2.5 rounded-2xl bg-iosRed text-white text-sm font-bold">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const HISTORY_KEY = 'redsin_quotes_history_v1';
+        const DRAFT_TRANSFER_KEY = 'redsin_load_quote_draft_v1';
+        const BRAND_STATE_KEY = 'cotizador_redsin_state_v2';
+
+        let historyItems = [];
+        let currentFilter = 'ALL';
+        let pendingDeleteId = null;
+
+        function formatMoney(amount) {
+            return Number(amount || 0).toLocaleString('es-MX', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Sincronizar logotipo guardado desde el Cotizador principal
+        function loadBrandLogo() {
+            try {
+                const raw = localStorage.getItem(BRAND_STATE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed.customLogoDataUrl) {
+                    document.getElementById('header-logo-wrap').innerHTML =
+                        `<img src="${parsed.customLogoDataUrl}" alt="RedSin" class="w-full h-full object-contain bg-white">`;
+                    document.getElementById('app-favicon').setAttribute('href', parsed.customLogoDataUrl);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function loadHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                historyItems = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(historyItems)) historyItems = [];
+            } catch (e) {
+                console.error('Error leyendo historial:', e);
+                historyItems = [];
+            }
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems));
+            } catch (e) {
+                console.error('Error guardando historial:', e);
+            }
+        }
+
+        function setFilter(status) {
+            currentFilter = status;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                btn.className = 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-semibold bg-iosCard text-iosGray border border-white/10 shrink-0';
+            });
+            const active = document.getElementById(`filter-${status}`);
+            if (active) {
+                active.className = 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-black shrink-0';
+            }
+            renderHistory();
+        }
+
+        function updateStatus(id, newStatus) {
+            const idx = historyItems.findIndex(item => item.id === id);
+            if (idx === -1) return;
+            historyItems[idx].status = newStatus;
+            historyItems[idx].updatedAt = new Date().toISOString();
+            saveHistory();
+            renderHistory();
+            showToast(`Estado: ${newStatus}`, '✓');
+        }
+
+        // Cargar cotización en el Cotizador principal (index.html) para editar o duplicar
+        function openInCotizador(id, asDuplicate = false) {
+            const entry = historyItems.find(item => item.id === id);
+            if (!entry) return;
+
+            const payload = {
+                mode: asDuplicate ? 'duplicate' : 'edit',
+                quote: entry
+            };
+            localStorage.setItem(DRAFT_TRANSFER_KEY, JSON.stringify(payload));
+            window.location.href = './index.html';
+        }
+
+        function askDeleteEntry(id) {
+            pendingDeleteId = id;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            pendingDeleteId = null;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmDeleteEntry() {
+            if (!pendingDeleteId) return;
+            historyItems = historyItems.filter(i => i.id !== pendingDeleteId);
+            saveHistory();
+            closeDeleteModal();
+            renderHistory();
+            showToast('Registro eliminado', '🗑️');
+        }
+
+        function getStatusBadgeStyle(status) {
+            switch (status) {
+                case 'Aprobada':
+                    return 'bg-iosGreen/20 text-iosGreen border-iosGreen/35';
+                case 'Enviada':
+                    return 'bg-iosRed/20 text-iosRed border-iosRed/35';
+                case 'Rechazada':
+                    return 'bg-white/10 text-iosGray border-white/20';
+                default:
+                    return 'bg-iosOrange/20 text-iosOrange border-iosOrange/35';
+            }
+        }
+
+        function renderHistory() {
+            // Calcular KPIs globales
+            const openQuotes = historyItems.filter(q => q.status === 'Pendiente' || q.status === 'Enviada');
+            const wonQuotes = historyItems.filter(q => q.status === 'Aprobada');
+
+            const openSum = openQuotes.reduce((acc, q) => acc + (q.total || 0), 0);
+            const wonSum = wonQuotes.reduce((acc, q) => acc + (q.total || 0), 0);
+            const wonProfit = wonQuotes.reduce((acc, q) => acc + (q.profit || 0), 0);
+
+            document.getElementById('kpi-open-amount').textContent = `$${formatMoney(openSum)}`;
+            document.getElementById('kpi-open-count').textContent = `${openQuotes.length} cotización${openQuotes.length === 1 ? '' : 'es'} activa${openQuotes.length === 1 ? '' : 's'}`;
+            document.getElementById('kpi-won-amount').textContent = `$${formatMoney(wonSum)}`;
+            document.getElementById('kpi-won-profit').textContent = `Ganancia: $${formatMoney(wonProfit)}`;
+
+            // Filtrar lista
+            const query = document.getElementById('search-input').value.trim().toLowerCase();
+            const filtered = historyItems.filter(q => {
+                const matchesStatus = currentFilter === 'ALL' || q.status === currentFilter;
+                if (!matchesStatus) return false;
+                if (!query) return true;
+                const inClient = (q.clientName || '').toLowerCase().includes(query);
+                const inFolio = (q.folio || '').toLowerCase().includes(query);
+                const inItems = (q.items || []).some(it => (it.name || '').toLowerCase().includes(query));
+                return inClient || inFolio || inItems;
+            });
+
+            const listEl = document.getElementById('history-list');
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-iosCard/60 rounded-3xl p-8 text-center border border-dashed border-white/10 space-y-2">
+                        <p class="text-3xl">📂</p>
+                        <p class="text-sm font-bold text-white/90">Sin cotizaciones aquí</p>
+                        <p class="text-xs text-iosGray">Cada vez que generes o compartas un PDF en el Cotizador, se guardará automáticamente en esta lista.</p>
+                        <div class="pt-2">
+                            <a href="./index.html" class="inline-block px-4 py-2.5 rounded-2xl bg-iosRed text-white text-xs font-bold">Ir al Cotizador PDF</a>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(q => {
+                const dateLabel = new Date(q.createdAt).toLocaleDateString('es-MX', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                });
+                const itemsSummary = (q.items || [])
+                    .slice(0, 2)
+                    .map(it => `${it.qty}x ${it.name}`)
+                    .join(' • ');
+                const extraCount = (q.items || []).length > 2 ? ` (+${q.items.length - 2} más)` : '';
+
+                return `
+                    <article class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] font-extrabold text-iosRed">${q.folio}</span>
+                                    <span class="text-[11px] text-iosGray">• ${dateLabel}</span>
+                                </div>
+                                <h3 class="text-base font-extrabold text-white truncate mt-0.5">${q.clientName || 'Público en General'}</h3>
+                            </div>
+
+                            <!-- Selector rápido de estado -->
+                            <select onchange="updateStatus('${q.id}', this.value)" class="px-2.5 py-1 rounded-full text-[11px] font-bold border bg-transparent focus:outline-none ${getStatusBadgeStyle(q.status)}">
+                                <option value="Pendiente" ${q.status === 'Pendiente' ? 'selected' : ''} class="bg-[#1C1C1E] text-white">⏳ Pendiente</option>
+                                <option value="Enviada" ${q.status === 'Enviada' ? 'selected' : ''} class="bg-[#1C1C1E] text-white">📤 Enviada</option>
+                                <option value="Aprobada" ${q.status === 'Aprobada' ? 'selected' : ''} class="bg-[#1C1C1E] text-white">✅ Aprobada</option>
+                                <option value="Rechazada" ${q.status === 'Rechazada' ? 'selected' : ''} class="bg-[#1C1C1E] text-white">❌ Perdida</option>
+                            </select>
+                        </div>
+
+                        <p class="text-xs text-iosGray truncate">${itemsSummary}${extraCount}</p>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-white/5">
+                            <div>
+                                <span class="text-[10px] uppercase text-iosGray block">Total Cotizado</span>
+                                <span class="text-base font-extrabold text-white">$${formatMoney(q.total)} <span class="text-[10px] font-normal text-iosGray">MXN</span></span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="openInCotizador('${q.id}', true)" class="px-3 py-2 rounded-xl bg-white/10 active:scale-95 transition text-white text-xs font-semibold" title="Crear copia con nuevo folio">
+                                    Duplicar
+                                </button>
+                                <button onclick="openInCotizador('${q.id}', false)" class="px-3 py-2 rounded-xl bg-iosRed/20 border border-iosRed/35 active:scale-95 transition text-iosRed text-xs font-bold">
+                                    Abrir / PDF
+                                </button>
+                                <button onclick="askDeleteEntry('${q.id}')" class="p-2 rounded-xl bg-iosRed/15 text-iosRed active:scale-95 transition" title="Eliminar">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        let toastTimer = null;
+        function showToast(msg, icon = '✓') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('opacity-0', '-translate-y-8');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-8');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2000);
+        }
+
+        loadBrandLogo();
+        loadHistory();
+        renderHistory();
+    </script>
+</body>
+</html>
