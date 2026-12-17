@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="RedSin Entrega">
+    <meta name="apple-mobile-web-app-title" content="RedSin Acta">
     <title>RedSin • Acta de Entrega Técnica</title>
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 130'%3E%3Cpath d='M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z' fill='%23FFFFFF' stroke='%23DC2626' stroke-width='7' stroke-linejoin='round'/%3E%3Ccircle cx='60' cy='63' r='18' fill='none' stroke='%23DC2626' stroke-width='3.5'/%3E%3C/svg%3E">
+    <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -20,11 +21,10 @@
                         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
                     },
                     colors: {
-                        iosBg: '#000000',
-                        iosCard: '#1C1C1E',
+                        iosBg: '#0a0a0c',
+                        iosCard: '#141418',
                         iosRed: '#DC2626',
                         iosGreen: '#30D158',
-                        iosOrange: '#FF9F0A',
                         iosGray: '#8E8E93',
                     }
                 }
@@ -33,27 +33,28 @@
     </script>
     <style>
         body {
-            background-color: #000000;
+            background-color: #0a0a0c;
             color: #FFFFFF;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
+        }
+        input, textarea, select {
+            user-select: text;
         }
         .ios-blur {
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
         }
-        #signature-pad,
-        #tech-signature-pad {
+        canvas.sig-canvas {
             touch-action: none;
-            cursor: crosshair;
         }
     </style>
 </head>
-<body class="min-h-screen pb-32 font-sans antialiased">
+<body class="min-h-screen pb-28 font-sans antialiased">
 
     <!-- Toast estilo Dynamic Island -->
     <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-8 pointer-events-none">
-        <div class="bg-[#2C2C2E]/95 ios-blur border border-white/15 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+        <div class="bg-[#1C1C22]/95 ios-blur border border-white/15 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium">
             <span id="toast-icon" class="text-iosGreen text-base">✓</span>
             <span id="toast-msg">Listo</span>
         </div>
@@ -61,8 +62,8 @@
 
     <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
 
-        <!-- Header -->
-        <header class="flex items-center justify-between px-1 gap-2">
+        <!-- 1. Header Superior -->
+        <header class="flex items-center justify-between gap-2 px-1">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div id="header-logo-wrap" class="w-10 h-10 rounded-2xl bg-white border border-white/20 flex items-center justify-center shadow-lg overflow-hidden shrink-0 p-1">
                     <svg class="w-7 h-7" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -75,155 +76,152 @@
                     <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight truncate">Acta Técnica</h1>
                 </div>
             </div>
-
             <div class="flex items-center gap-1.5 shrink-0">
-                <a href="./index.html" class="px-3 py-2 rounded-2xl bg-iosRed active:scale-95 transition text-white font-bold text-xs flex items-center gap-1.5" title="Ir al Menú Principal">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <a href="./menu.html" class="px-3 py-2 rounded-2xl bg-iosRed active:scale-95 transition text-white font-bold text-xs shadow-lg shadow-iosRed/25 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
                     <span>Menú</span>
                 </a>
-                <button onclick="resetActaForm()" class="px-3 py-2 rounded-2xl bg-iosCard active:scale-95 transition border border-white/10 text-xs font-bold text-white shrink-0">
+                <button type="button" onclick="resetActaForm()" class="px-3 py-2 rounded-2xl bg-iosCard border border-white/10 active:scale-95 transition text-white font-bold text-xs">
                     + Nueva
                 </button>
             </div>
         </header>
 
-        <!-- 1. Datos Generales del Proyecto -->
-        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
+        <!-- 2. Datos de Instalación -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray shrink-0">📋 Datos de Instalación</h2>
-                <input type="text" id="acta-folio-input" oninput="actaFolio = this.value.trim() || 'ACT-2026-001'" class="w-32 bg-black/45 border border-iosRed/40 rounded-xl px-2.5 py-1 text-right text-[11px] font-extrabold text-iosRed focus:outline-none focus:border-iosRed" title="Folio editable del acta">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                    <span>📋</span> Datos de Instalación
+                </h2>
+                <input type="text" id="acta-folio-input" class="w-32 bg-iosRed/15 border border-iosRed/35 rounded-xl px-2.5 py-1 text-right text-[11px] font-extrabold text-iosRed focus:outline-none focus:border-iosRed" placeholder="ACT-2026-001">
             </div>
 
-            <div class="space-y-2.5">
-                <!-- Selector para ligar con una Cotización del Historial -->
-                <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                    <span class="text-[10px] font-semibold uppercase text-iosGray block">🔗 Vincular con Cotización (Opcional)</span>
-                    <select id="acta-linked-quote" onchange="onLinkedQuoteChange()" class="w-full bg-transparent text-white text-xs font-bold focus:outline-none">
-                        <option value="" class="bg-[#1C1C1E]">-- Sin cotización vinculada --</option>
+            <!-- Selector para vincular con cotización -->
+            <div class="bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2">
+                <label class="text-[10px] font-bold uppercase tracking-wider text-iosGray block">🔗 Vincular con Cotización (Opcional)</label>
+                <select id="acta-linked-quote" onchange="onSelectLinkedQuote()" class="w-full bg-transparent text-white text-xs font-semibold pt-1 focus:outline-none">
+                    <option value="" class="bg-[#141418]">Sin cotización vinculada</option>
+                </select>
+            </div>
+
+            <input type="text" id="acta-client" placeholder="Nombre del Cliente / Empresa" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-3 text-white text-sm font-semibold placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                    <label class="text-[10px] font-bold uppercase text-iosGray block">Tipo de Sistema</label>
+                    <select id="acta-system" onchange="toggleCustomSystemInput()" class="w-full bg-transparent text-white text-xs font-bold pt-1 focus:outline-none">
+                        <option value="CCTV / Cámaras" class="bg-[#141418]">CCTV / Cámaras</option>
+                        <option value="Alarma / Cerco Electrificado" class="bg-[#141418]">Alarma / Cerco Electrificado</option>
+                        <option value="Control de Acceso" class="bg-[#141418]">Control de Acceso</option>
+                        <option value="Redes / Wi-Fi" class="bg-[#141418]">Redes / Wi-Fi</option>
+                        <option value="__custom__" class="bg-[#141418]">Otro Personalizado</option>
                     </select>
                 </div>
-
-                <input type="text" id="acta-client" placeholder="Nombre del Cliente / Empresa" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5 text-white text-xs font-semibold placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
-
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                        <span class="text-[10px] font-semibold uppercase text-iosGray block">Tipo de Sistema</span>
-                        <select id="acta-system" onchange="onSystemChange()" class="w-full bg-transparent text-white text-xs font-bold focus:outline-none">
-                            <option value="Sistema CCTV / Videovigilancia" class="bg-[#1C1C1E]">CCTV / Cámaras</option>
-                            <option value="Control de Acceso / Biométrico" class="bg-[#1C1C1E]">Control de Acceso</option>
-                            <option value="Redes / Cableado Estructurado" class="bg-[#1C1C1E]">Redes / Wi-Fi</option>
-                            <option value="Alarma / Cerco Electrificado" class="bg-[#1C1C1E]">Alarma / Cerco</option>
-                            <option value="Mantenimiento Preventivo" class="bg-[#1C1C1E]">Mantenimiento</option>
-                            <option value="__custom__" class="bg-[#1C1C1E]">+ Otro (Personalizado)...</option>
-                        </select>
-                        <input type="text" id="acta-system-custom" placeholder="Escribe el tipo de sistema..." class="hidden w-full bg-black/50 border border-white/10 rounded-xl px-2.5 py-1.5 mt-1.5 text-white text-xs font-semibold placeholder:text-iosGray/60 focus:outline-none focus:border-iosRed">
-                    </div>
-                    <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                        <span class="text-[10px] font-semibold uppercase text-iosGray block">Fecha Entrega</span>
-                        <input type="date" id="acta-date" class="w-full bg-transparent text-white text-xs font-bold focus:outline-none">
-                    </div>
-                </div>
-
-                <input type="text" id="acta-location" placeholder="Dirección o Sitio de Instalación" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5 text-white text-xs font-medium placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
-            </div>
-        </section>
-
-        <!-- 2. Lista de Verificación Técnica (Checklist) -->
-        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">✅ Pruebas y Checklist Técnico</h2>
-                <div class="flex items-center gap-3">
-                    <button type="button" onclick="addCheckItem()" class="text-[11px] font-bold text-iosGreen active:opacity-70">+ Agregar</button>
-                    <button type="button" onclick="toggleAllChecks()" class="text-[11px] font-bold text-iosRed active:opacity-70">Marcar todo</button>
+                <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                    <label class="text-[10px] font-bold uppercase text-iosGray block">Fecha Entrega</label>
+                    <input type="date" id="acta-date" class="w-full bg-transparent text-white text-xs font-bold pt-1 focus:outline-none [color-scheme:dark]">
                 </div>
             </div>
 
-            <div id="checklist-container" class="space-y-2">
-                <!-- Renderizado por JS -->
-            </div>
+            <input type="text" id="acta-system-custom" placeholder="Especifica el tipo de sistema instalado..." class="hidden w-full bg-black/50 border border-iosRed/40 rounded-2xl px-3.5 py-2.5 text-white text-xs font-semibold placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
 
-            <div class="pt-1">
-                <textarea id="acta-notes" rows="2" placeholder="Observaciones técnicas adicionales (Ej. 8 cámaras operativas, respaldo UPS probado, capacitación dada al usuario)..." class="w-full bg-black/50 border border-white/10 rounded-2xl p-3 text-white text-xs placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed"></textarea>
-            </div>
+            <input type="text" id="acta-location" placeholder="Dirección o Sitio de Instalación" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5 text-white text-xs font-medium placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
         </section>
 
-        <!-- 3. Evidencia Fotográfica desde iPhone -->
-        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
-            <div class="flex items-center justify-between">
+        <!-- 3. Pruebas y Checklist Técnico -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                    <span>✅</span> Pruebas y Checklist Técnico
+                </h2>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="addChecklistItem()" class="text-[11px] font-bold text-iosGreen active:opacity-70">+ Agregar</button>
+                    <button type="button" onclick="toggleAllChecklist()" class="text-[11px] font-bold text-iosRed active:opacity-70">Marcar todo</button>
+                </div>
+            </div>
+
+            <div id="checklist-container" class="space-y-2"></div>
+
+            <textarea id="acta-notes" rows="2" placeholder="Observaciones técnicas adicionales (Ej. 8 cámaras operativas, respaldo UPS probado, capacitación dada al usuario)..." class="w-full bg-black/50 border border-white/10 rounded-2xl p-3 text-white text-xs leading-relaxed placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed"></textarea>
+        </section>
+
+        <!-- 4. Evidencia Fotográfica -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">📸 Evidencia Fotográfica</h2>
-                    <p class="text-[10px] text-iosGray mt-0.5">Rack, cámaras instaladas y vista en app (máx. 4 fotos)</p>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                        <span>📸</span> Evidencia Fotográfica
+                    </h2>
+                    <p class="text-[10px] text-iosGray mt-0.5">Máximo 4 fotos • Se comprimen automáticamente</p>
                 </div>
-                <label class="px-3 py-2 rounded-2xl bg-iosRed/20 border border-iosRed/35 text-iosRed text-xs font-bold cursor-pointer active:scale-95 transition flex items-center gap-1">
-                    <span>+ Foto</span>
-                    <input type="file" id="photo-input" accept="image/*" multiple class="hidden" onchange="handlePhotosUpload(event)">
+                <label class="px-3.5 py-2 rounded-2xl bg-iosRed/20 border border-iosRed/40 text-iosRed font-bold text-xs cursor-pointer active:scale-95 transition shrink-0">
+                    + Foto
+                    <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)">
                 </label>
             </div>
 
-            <div id="photos-grid" class="grid grid-cols-2 gap-2.5">
-                <!-- Miniaturas con etiqueta editable -->
+            <div id="photos-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </section>
+
+        <!-- 5. Firmas de Conformidad -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-4 shadow-xl">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                <span>✍️</span> Firmas de Conformidad
+            </h2>
+
+            <!-- Firma del Cliente -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-white">Firma del Cliente</span>
+                    <button type="button" onclick="clearClientSignature()" class="text-[11px] font-semibold text-iosRed active:opacity-70">Borrar Firma</button>
+                </div>
+                <div class="bg-white rounded-2xl overflow-hidden border-2 border-white/20">
+                    <canvas id="client-sig-canvas" class="sig-canvas w-full h-32 block"></canvas>
+                </div>
+                <input type="text" id="signer-name" placeholder="Nombre de quien recibe el trabajo" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5 text-white text-xs font-semibold placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
+            </div>
+
+            <div class="border-t border-white/10"></div>
+
+            <!-- Firma del Técnico -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-white">Firma del Técnico</span>
+                    <button type="button" onclick="clearTechSignature()" class="text-[11px] font-semibold text-iosRed active:opacity-70">Borrar Firma</button>
+                </div>
+                <div class="bg-white rounded-2xl overflow-hidden border-2 border-white/20">
+                    <canvas id="tech-sig-canvas" class="sig-canvas w-full h-32 block"></canvas>
+                </div>
+                <input type="text" id="tech-name" placeholder="Nombre del técnico" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5 text-white text-xs font-semibold placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
             </div>
         </section>
 
-        <!-- 4. Firma Digital de Conformidad del Cliente -->
-        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">✍️ Firma de Conformidad</h2>
-                    <p class="text-[10px] text-iosGray mt-0.5">El cliente firma con su dedo en el recuadro blanco</p>
-                </div>
-                <button type="button" onclick="clearSignature()" class="text-[11px] font-bold text-iosRed px-2.5 py-1 rounded-xl bg-iosRed/15 active:scale-95">
-                    Borrar Firma
-                </button>
+        <!-- 6. Botones de Acción PDF -->
+        <section class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="shareActaPdf()" class="py-3.5 rounded-2xl bg-iosGreen/20 border border-iosGreen/40 text-iosGreen font-extrabold text-sm active:scale-95 transition flex items-center justify-center gap-2">
+                <span>📤 Compartir PDF</span>
+            </button>
+            <button type="button" onclick="downloadActaPdf()" class="py-3.5 rounded-2xl bg-iosRed text-white font-extrabold text-sm shadow-xl shadow-iosRed/25 active:scale-95 transition flex items-center justify-center gap-2">
+                <span>📄 Descargar Acta</span>
+            </button>
+        </section>
+
+        <!-- 8. Historial de Actas Generadas -->
+        <section class="space-y-2.5 pt-2">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                    <span>🗂️</span> Actas Generadas
+                </h2>
+                <span id="saved-actas-count" class="text-[11px] font-semibold text-iosGray">0 guardadas</span>
             </div>
-
-            <input type="text" id="signer-name" placeholder="Nombre de quien recibe el trabajo" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2 text-white text-xs font-semibold placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
-
-            <div class="bg-white rounded-2xl p-1.5 border-2 border-slate-300 relative overflow-hidden">
-                <canvas id="signature-pad" class="w-full h-36 block rounded-xl bg-white"></canvas>
-                <span id="sig-placeholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400 text-xs font-semibold">
-                    Firme aquí con el dedo
-                </span>
-            </div>
-
-            <!-- Firma del Técnico -->
-            <div class="pt-3 border-t border-white/10 space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-iosGray">🛠️ Firma del Técnico</h3>
-                        <p class="text-[10px] text-iosGray mt-0.5">Quien realiza y entrega la instalación</p>
-                    </div>
-                    <button type="button" onclick="clearTechSignature()" class="text-[11px] font-bold text-iosRed px-2.5 py-1 rounded-xl bg-iosRed/15 active:scale-95">
-                        Borrar Firma
-                    </button>
-                </div>
-
-                <input type="text" id="tech-name" placeholder="Nombre del técnico (Ej. Manuel Osuna)" class="w-full bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2 text-white text-xs font-semibold placeholder:text-iosGray/70 focus:outline-none focus:border-iosRed">
-
-                <div class="bg-white rounded-2xl p-1.5 border-2 border-slate-300 relative overflow-hidden">
-                    <canvas id="tech-signature-pad" class="w-full h-32 block rounded-xl bg-white"></canvas>
-                    <span id="tech-sig-placeholder" class="pointer-events-none absolute inset-0 flex items-center justify-center text-slate-400 text-xs font-semibold">
-                        Firma del técnico aquí
-                    </span>
-                </div>
-            </div>
-
-            <!-- Botón Generar / Compartir Acta PDF -->
-            <div class="grid grid-cols-2 gap-2 pt-1">
-                <button onclick="shareActaPdf()" class="py-3.5 px-3 rounded-2xl bg-iosGreen/20 border border-iosGreen/40 text-iosGreen font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
-                    <span>📤 Compartir PDF</span>
-                </button>
-                <button onclick="downloadActaPdf()" class="py-3.5 px-3 rounded-2xl bg-iosRed active:scale-95 transition text-white font-bold text-xs shadow-lg shadow-iosRed/25 flex items-center justify-center gap-1.5">
-                    <span>📄 Descargar Acta</span>
-                </button>
-            </div>
+            <div id="saved-actas-list" class="space-y-2.5"></div>
         </section>
 
     </div>
 
-    <!-- Barra Inferior de Navegación Interconectada (4 Páginas) -->
+    <!-- 9. Barra Inferior de Navegación Interconectada -->
     <nav class="fixed bottom-0 inset-x-0 bg-black/85 ios-blur border-t border-white/10 px-3 py-2.5 z-40">
         <div class="max-w-md mx-auto grid grid-cols-4 gap-1.5">
             <a href="./index.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
@@ -247,22 +245,30 @@
 
     <script>
         const BRAND_STATE_KEY = 'cotizador_redsin_state_v2';
-        const HISTORY_KEY = 'redsin_quotes_history_v1';
+        const QUOTES_HISTORY_KEY = 'redsin_quotes_history_v1';
+        const ACTAS_HISTORY_KEY = 'redsin_actas_history_v1';
 
         const REDSIN_DEFAULT_SVG = `
             <svg viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;background:#FFFFFF;">
                 <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="5.5" stroke-linejoin="round"/>
                 <path d="M40 21L60 13L80 21" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="3"/>
+                <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.5"/>
             </svg>
         `;
 
-        const DEFAULT_CHECKS = [
-            { id: 'chk-voltage', label: 'Voltaje y alimentación estabilizada verificada', checked: true },
-            { id: 'chk-network', label: 'Conectividad de red local y enlace estable', checked: true },
-            { id: 'chk-recording', label: 'Grabación continua / detección en disco duro activa', checked: true },
-            { id: 'chk-app', label: 'Visualización remota configurada en celular del cliente', checked: true },
-            { id: 'chk-clean', label: 'Cableado etiquetado, asegurado y área limpia', checked: true }
+        const DEFAULT_CHECKLIST = [
+            { label: 'Voltaje y alimentación estabilizada verificada', checked: true },
+            { label: 'Conectividad de red local y enlace estable', checked: true },
+            { label: 'Grabación continua / detección en disco duro activa', checked: true },
+            { label: 'Visualización remota configurada en celular del cliente', checked: true },
+            { label: 'Cableado etiquetado, asegurado y área limpia', checked: true }
+        ];
+
+        const DEFAULT_PHOTO_LABELS = [
+            'Vista Rack / Grabador',
+            'Cámara Instalada',
+            'Vista App Móvil',
+            'Canalización / Fuente'
         ];
 
         let brandState = {
@@ -270,64 +276,85 @@
             customWordmarkDataUrl: null,
             combinedLogoMode: false
         };
-        let checklist = JSON.parse(JSON.stringify(DEFAULT_CHECKS));
+
+        let checklist = DEFAULT_CHECKLIST.map(i => ({ ...i }));
         let evidencePhotos = [];
-        let hasSignature = false;
-        let hasTechSignature = false;
-        let actaFolio = '';
+        let savedActas = [];
+        let linkedQuotes = [];
+
+        // Variables de firmas táctiles
+        let clientPad = null;
+        let techPad = null;
 
         function generateActaFolio() {
             const year = new Date().getFullYear();
-            const rand = String(Math.floor(100 + Math.random() * 899));
-            return `ACT-${year}-${rand}`;
+            const num = String(Math.floor(100 + Math.random() * 899));
+            return `ACT-${year}-${num}`;
         }
 
         function getTodayIso() {
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
         }
 
+        // 1. Cargar identidad corporativa RedSin desde localStorage
         function loadBrand() {
             try {
                 const raw = localStorage.getItem(BRAND_STATE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    brandState.customLogoDataUrl = parsed.customLogoDataUrl || null;
-                    brandState.customWordmarkDataUrl = parsed.customWordmarkDataUrl || null;
-                    brandState.combinedLogoMode = Boolean(parsed.combinedLogoMode);
-                }
-            } catch (e) {}
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                brandState.customLogoDataUrl = parsed.customLogoDataUrl || null;
+                brandState.customWordmarkDataUrl = parsed.customWordmarkDataUrl || null;
+                brandState.combinedLogoMode = Boolean(parsed.combinedLogoMode);
 
-            if (brandState.customLogoDataUrl) {
-                document.getElementById('header-logo-wrap').innerHTML =
-                    `<img src="${brandState.customLogoDataUrl}" alt="RedSin" class="w-full h-full object-contain bg-white">`;
-                document.getElementById('app-favicon').setAttribute('href', brandState.customLogoDataUrl);
+                if (brandState.customLogoDataUrl) {
+                    document.getElementById('header-logo-wrap').innerHTML =
+                        `<img src="${brandState.customLogoDataUrl}" alt="RedSin" class="w-full h-full object-contain bg-white">`;
+                    document.getElementById('app-favicon').setAttribute('href', brandState.customLogoDataUrl);
+                    document.getElementById('apple-touch-icon').setAttribute('href', brandState.customLogoDataUrl);
+                }
+            } catch (e) {
+                console.warn('Error cargando marca:', e);
             }
         }
 
-        // Renderizar Checklist Editable
-        function renderChecklist() {
-            const container = document.getElementById('checklist-container');
-            container.innerHTML = checklist.map((item, idx) => `
-                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl border transition ${item.checked ? 'bg-iosGreen/10 border-iosGreen/30' : 'bg-black/40 border-white/10'}">
-                    <input type="text" value="${item.label.replace(/"/g, '&quot;')}" oninput="updateCheckLabel(${idx}, this.value)" class="flex-1 min-w-0 bg-transparent text-xs font-medium focus:outline-none ${item.checked ? 'text-white' : 'text-iosGray'}" placeholder="Describe la prueba...">
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="toggleCheck(${idx})" class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition active:scale-90 ${item.checked ? 'bg-iosGreen text-black' : 'bg-white/10 text-iosGray'}" title="Incluir en el PDF">
-                            ${item.checked ? '✓' : ''}
-                        </button>
-                        <button type="button" onclick="removeCheckItem(${idx})" class="w-6 h-6 rounded-full bg-white/5 hover:bg-iosRed/20 text-iosGray hover:text-iosRed text-xs font-bold flex items-center justify-center transition" title="Eliminar fila">×</button>
-                    </div>
-                </div>
-            `).join('');
+        // 2. Cargar cotizaciones del historial para vincular
+        function loadLinkedQuotes() {
+            const select = document.getElementById('acta-linked-quote');
+            try {
+                const raw = localStorage.getItem(QUOTES_HISTORY_KEY);
+                linkedQuotes = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(linkedQuotes)) linkedQuotes = [];
+            } catch (e) {
+                linkedQuotes = [];
+            }
+
+            select.innerHTML = `<option value="" class="bg-[#141418]">Sin cotización vinculada</option>` +
+                linkedQuotes.map(q =>
+                    `<option value="${q.folio}" class="bg-[#141418]">${q.folio} — ${q.clientName || 'Cliente'}</option>`
+                ).join('');
         }
 
-        function onSystemChange() {
-            const sel = document.getElementById('acta-system');
+        function onSelectLinkedQuote() {
+            const folio = document.getElementById('acta-linked-quote').value;
+            if (!folio) return;
+            const found = linkedQuotes.find(q => q.folio === folio);
+            if (found && found.clientName) {
+                document.getElementById('acta-client').value = found.clientName;
+                if (!document.getElementById('signer-name').value.trim()) {
+                    document.getElementById('signer-name').value = found.clientName;
+                }
+                showToast(`Vinculada: ${folio}`, '🔗');
+            }
+        }
+
+        function toggleCustomSystemInput() {
+            const sel = document.getElementById('acta-system').value;
             const customInput = document.getElementById('acta-system-custom');
-            if (sel.value === '__custom__') {
+            if (sel === '__custom__') {
                 customInput.classList.remove('hidden');
                 customInput.focus();
             } else {
@@ -335,40 +362,58 @@
             }
         }
 
-        function updateCheckLabel(idx, val) {
-            if (checklist[idx]) {
-                checklist[idx].label = val;
+        function getSystemLabel() {
+            const sel = document.getElementById('acta-system').value;
+            if (sel === '__custom__') {
+                return document.getElementById('acta-system-custom').value.trim() || 'Sistema Personalizado';
             }
+            return sel;
         }
 
-        function addCheckItem() {
-            checklist.push({
-                id: 'chk-' + Date.now(),
-                label: 'Nueva verificación técnica',
-                checked: true
-            });
-            renderChecklist();
-            showToast('Prueba agregada', '+');
+        // 3. Checklist editable
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            if (checklist.length === 0) {
+                container.innerHTML = `<p class="text-xs text-iosGray text-center py-3">Sin pruebas agregadas. Toca "+ Agregar".</p>`;
+                return;
+            }
+            container.innerHTML = checklist.map((item, idx) => `
+                <div class="flex items-center gap-2 rounded-2xl p-2.5 border transition ${item.checked ? 'bg-[#122618] border-iosGreen/40' : 'bg-black/45 border-white/10'}">
+                    <input type="text" value="${(item.label || '').replace(/"/g, '&quot;')}" oninput="updateChecklistLabel(${idx}, this.value)" placeholder="Descripción de la prueba..." class="flex-1 min-w-0 bg-transparent text-xs font-semibold ${item.checked ? 'text-white' : 'text-iosGray'} focus:outline-none">
+                    <button type="button" onclick="toggleChecklistItem(${idx})" class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition active:scale-90 ${item.checked ? 'bg-iosGreen text-black font-black' : 'bg-white/10 text-transparent border border-white/20'}" title="Marcar / Desmarcar">✓</button>
+                    <button type="button" onclick="removeChecklistItem(${idx})" class="w-7 h-7 rounded-full bg-white/10 text-iosGray hover:text-iosRed text-sm font-bold flex items-center justify-center shrink-0 active:scale-90" title="Eliminar">×</button>
+                </div>
+            `).join('');
         }
 
-        function removeCheckItem(idx) {
-            checklist.splice(idx, 1);
-            renderChecklist();
+        function updateChecklistLabel(idx, val) {
+            if (checklist[idx]) checklist[idx].label = val;
         }
 
-        function toggleCheck(idx) {
+        function toggleChecklistItem(idx) {
+            if (!checklist[idx]) return;
             checklist[idx].checked = !checklist[idx].checked;
             renderChecklist();
         }
 
-        function toggleAllChecks() {
-            const allChecked = checklist.every(c => c.checked);
-            checklist.forEach(c => c.checked = !allChecked);
+        function removeChecklistItem(idx) {
+            checklist.splice(idx, 1);
             renderChecklist();
         }
 
-        // Manejo y compresión de fotos de evidencia
-        function compressPhotoFile(file) {
+        function addChecklistItem() {
+            checklist.push({ label: '', checked: true });
+            renderChecklist();
+        }
+
+        function toggleAllChecklist() {
+            const allChecked = checklist.length > 0 && checklist.every(i => i.checked);
+            checklist.forEach(i => i.checked = !allChecked);
+            renderChecklist();
+        }
+
+        // 4. Evidencia fotográfica comprimida (JPEG ligero)
+        function compressImageToJpeg(file, maxDim = 900, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onerror = reject;
@@ -376,10 +421,9 @@
                     const img = new Image();
                     img.onerror = reject;
                     img.onload = () => {
-                        const maxDim = 900;
                         const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-                        const w = Math.round(img.width * scale);
-                        const h = Math.round(img.height * scale);
+                        const w = Math.max(1, Math.round(img.width * scale));
+                        const h = Math.max(1, Math.round(img.height * scale));
                         const canvas = document.createElement('canvas');
                         canvas.width = w;
                         canvas.height = h;
@@ -387,7 +431,7 @@
                         ctx.fillStyle = '#FFFFFF';
                         ctx.fillRect(0, 0, w, h);
                         ctx.drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/jpeg', 0.82));
+                        resolve(canvas.toDataURL('image/jpeg', quality));
                     };
                     img.src = ev.target.result;
                 };
@@ -395,41 +439,30 @@
             });
         }
 
-        async function handlePhotosUpload(event) {
+        async function handlePhotoUpload(event) {
             const files = Array.from(event.target.files || []);
             if (!files.length) return;
-
             const remaining = 4 - evidencePhotos.length;
             if (remaining <= 0) {
-                showToast('Máximo 4 fotos por acta', '⚠️');
+                showToast('Máximo 4 fotos permitidas', '⚠️');
                 event.target.value = '';
                 return;
             }
-
-            const defaultCaptions = ['Vista Rack / Grabador', 'Cámara Instalada', 'Vista App Móvil', 'Canalización / Fuente'];
-
             for (const file of files.slice(0, remaining)) {
                 try {
-                    const dataUrl = await compressPhotoFile(file);
-                    const nextIdx = evidencePhotos.length;
-                    evidencePhotos.push({
-                        dataUrl,
-                        caption: defaultCaptions[nextIdx] || `Evidencia #${nextIdx + 1}`
-                    });
-                } catch (err) {
-                    console.error(err);
+                    const dataUrl = await compressImageToJpeg(file, 900, 0.72);
+                    const defaultLabel = DEFAULT_PHOTO_LABELS[evidencePhotos.length] || `Evidencia ${evidencePhotos.length + 1}`;
+                    evidencePhotos.push({ dataUrl, caption: defaultLabel });
+                } catch (e) {
+                    console.warn('Error comprimiendo foto:', e);
                 }
             }
-
             renderPhotosGrid();
-            showToast(`${evidencePhotos.length} foto(s) lista(s)`, '📸');
             event.target.value = '';
         }
 
         function updatePhotoCaption(idx, val) {
-            if (evidencePhotos[idx]) {
-                evidencePhotos[idx].caption = val;
-            }
+            if (evidencePhotos[idx]) evidencePhotos[idx].caption = val;
         }
 
         function removePhoto(idx) {
@@ -440,368 +473,497 @@
         function renderPhotosGrid() {
             const grid = document.getElementById('photos-grid');
             if (evidencePhotos.length === 0) {
-                grid.innerHTML = `
-                    <div class="col-span-2 bg-black/40 border border-dashed border-white/10 rounded-2xl p-5 text-center">
-                        <p class="text-xs text-iosGray">Toca <strong class="text-iosRed">+ Foto</strong> para tomar o adjuntar imágenes de la instalación</p>
-                    </div>
-                `;
+                grid.innerHTML = `<div class="col-span-2 bg-black/40 border border-dashed border-white/10 rounded-2xl p-5 text-center text-xs text-iosGray">Agrega hasta 4 fotos de evidencia (rack, cámaras, app).</div>`;
                 return;
             }
-
-            grid.innerHTML = evidencePhotos.map((photo, idx) => `
-                <div class="bg-black/45 rounded-2xl p-1.5 border border-white/10 space-y-1.5 relative">
-                    <button type="button" onclick="removePhoto(${idx})" class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-black/80 text-white text-xs font-bold flex items-center justify-center border border-white/20">×</button>
-                    <img src="${photo.dataUrl}" alt="Evidencia ${idx + 1}" class="w-full h-24 object-cover rounded-xl bg-white">
-                    <input type="text" value="${(photo.caption || '').replace(/"/g, '&quot;')}" oninput="updatePhotoCaption(${idx}, this.value)" class="w-full bg-transparent px-1.5 pb-0.5 text-[11px] font-semibold text-white placeholder:text-iosGray focus:outline-none" placeholder="Descripción...">
+            grid.innerHTML = evidencePhotos.map((p, idx) => `
+                <div class="bg-black/50 border border-white/10 rounded-2xl overflow-hidden flex flex-col">
+                    <div class="relative h-28 bg-white">
+                        <img src="${p.dataUrl}" alt="Evidencia ${idx + 1}" class="w-full h-full object-cover">
+                        <button type="button" onclick="removePhoto(${idx})" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/80 text-white text-xs font-bold flex items-center justify-center active:scale-90">×</button>
+                    </div>
+                    <input type="text" value="${(p.caption || '').replace(/"/g, '&quot;')}" oninput="updatePhotoCaption(${idx}, this.value)" placeholder="Pie de foto..." class="bg-transparent px-2.5 py-2 text-[11px] font-semibold text-white focus:outline-none">
                 </div>
             `).join('');
         }
 
-        // Pad de Firma Táctil en Pantalla (Cliente y Técnico)
-        const sigCanvas = document.getElementById('signature-pad');
-        const sigCtx = sigCanvas.getContext('2d');
-        const techSigCanvas = document.getElementById('tech-signature-pad');
-        const techSigCtx = techSigCanvas.getContext('2d');
-
-        function initCanvasPad(canvas, ctx, defaultH = 144) {
-            const ratio = Math.max(window.devicePixelRatio || 1, 1);
-            const rect = canvas.getBoundingClientRect();
-            canvas.width = (rect.width || 340) * ratio;
-            canvas.height = (rect.height || defaultH) * ratio;
-            ctx.scale(ratio, ratio);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, rect.width || 340, rect.height || defaultH);
-            ctx.strokeStyle = '#111827';
-            ctx.lineWidth = 2.6;
-            ctx.lineCap = 'round';
-            ctx.lineJoin = 'round';
-        }
-
-        function bindSignaturePad(canvas, ctx, placeholderId, onSigned) {
+        // 5. Inicializar pads de firma táctiles (Touch + Mouse)
+        function createSignaturePad(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
             let drawing = false;
-            const getPos = (e) => {
+            let hasInk = false;
+
+            function resize() {
+                const rect = canvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = Math.max(1, Math.round(rect.width * dpr));
+                canvas.height = Math.max(1, Math.round(rect.height * dpr));
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, rect.width, rect.height);
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+            }
+
+            function getPoint(e) {
                 const rect = canvas.getBoundingClientRect();
                 const clientX = e.touches ? e.touches[0].clientX : e.clientX;
                 const clientY = e.touches ? e.touches[0].clientY : e.clientY;
                 return { x: clientX - rect.left, y: clientY - rect.top };
-            };
-            const start = (e) => {
+            }
+
+            function start(e) {
                 e.preventDefault();
                 drawing = true;
-                onSigned();
-                document.getElementById(placeholderId).classList.add('hidden');
-                const pos = getPos(e);
+                hasInk = true;
+                const pt = getPoint(e);
                 ctx.beginPath();
-                ctx.moveTo(pos.x, pos.y);
-            };
-            const move = (e) => {
+                ctx.moveTo(pt.x, pt.y);
+            }
+
+            function move(e) {
                 if (!drawing) return;
                 e.preventDefault();
-                const pos = getPos(e);
-                ctx.lineTo(pos.x, pos.y);
+                const pt = getPoint(e);
+                ctx.lineTo(pt.x, pt.y);
                 ctx.stroke();
-            };
-            const end = (e) => {
+            }
+
+            function end(e) {
                 if (!drawing) return;
                 e.preventDefault();
                 drawing = false;
-            };
+            }
+
             canvas.addEventListener('mousedown', start);
             canvas.addEventListener('mousemove', move);
             window.addEventListener('mouseup', end);
             canvas.addEventListener('touchstart', start, { passive: false });
             canvas.addEventListener('touchmove', move, { passive: false });
             canvas.addEventListener('touchend', end, { passive: false });
+
+            resize();
+
+            return {
+                clear: () => {
+                    hasInk = false;
+                    resize();
+                },
+                hasSignature: () => hasInk,
+                toDataURL: () => canvas.toDataURL('image/png')
+            };
         }
 
-        function initSignaturePad() {
-            initCanvasPad(sigCanvas, sigCtx, 144);
-            initCanvasPad(techSigCanvas, techSigCtx, 128);
-        }
-
-        bindSignaturePad(sigCanvas, sigCtx, 'sig-placeholder', () => { hasSignature = true; });
-        bindSignaturePad(techSigCanvas, techSigCtx, 'tech-sig-placeholder', () => { hasTechSignature = true; });
-
-        function clearSignature() {
-            hasSignature = false;
-            document.getElementById('sig-placeholder').classList.remove('hidden');
-            initCanvasPad(sigCanvas, sigCtx, 144);
+        function clearClientSignature() {
+            if (clientPad) clientPad.clear();
         }
 
         function clearTechSignature() {
-            hasTechSignature = false;
-            document.getElementById('tech-sig-placeholder').classList.remove('hidden');
-            initCanvasPad(techSigCanvas, techSigCtx, 128);
+            if (techPad) techPad.clear();
         }
 
-        function resetActaForm() {
-            actaFolio = generateActaFolio();
-            document.getElementById('acta-folio-input').value = actaFolio;
-            document.getElementById('acta-linked-quote').value = '';
-            document.getElementById('acta-client').value = '';
-            document.getElementById('acta-system').value = 'Sistema CCTV / Videovigilancia';
-            document.getElementById('acta-system-custom').value = '';
-            document.getElementById('acta-system-custom').classList.add('hidden');
-            document.getElementById('acta-date').value = getTodayIso();
-            document.getElementById('acta-location').value = '';
-            document.getElementById('acta-notes').value = '';
-            document.getElementById('signer-name').value = '';
-            document.getElementById('tech-name').value = '';
-            checklist = JSON.parse(JSON.stringify(DEFAULT_CHECKS));
-            evidencePhotos = [];
-            renderChecklist();
-            renderPhotosGrid();
-            clearSignature();
-            clearTechSignature();
-            showToast('Nueva acta lista', '📋');
-        }
-
-        function loadLinkedQuotesDropdown() {
-            const sel = document.getElementById('acta-linked-quote');
-            if (!sel) return;
-            try {
-                const raw = localStorage.getItem(HISTORY_KEY);
-                const list = raw ? JSON.parse(raw) : [];
-                const options = Array.isArray(list) ? list.map(q =>
-                    `<option value="${q.folio}" data-client="${(q.clientName || '').replace(/"/g, '&quot;')}" class="bg-[#1C1C1E]">${q.folio} — ${q.clientName || 'Público en General'}</option>`
-                ).join('') : '';
-                sel.innerHTML = `<option value="" class="bg-[#1C1C1E]">-- Sin cotización vinculada --</option>${options}`;
-            } catch (e) {}
-        }
-
-        function onLinkedQuoteChange() {
-            const sel = document.getElementById('acta-linked-quote');
-            const opt = sel.options[sel.selectedIndex];
-            if (opt && opt.value) {
-                const client = opt.getAttribute('data-client');
-                if (client) {
-                    document.getElementById('acta-client').value = client;
-                }
-                showToast(`Ligada a ${opt.value}`, '🔗');
-            }
-        }
-
-        // Normalizar logo sobre blanco para PDF
-        function renderLogoToPng(sourceUrl, isSvg = false, targetH = 220) {
+        // Helper para imágenes de logotipo sobre blanco puro para jsPDF
+        function renderSourceToWhitePngWithRatio(sourceUrl, isSvgString = false, targetHeight = 200) {
             return new Promise((resolve) => {
                 const img = new Image();
-                img.onload = () => {
-                    const ratio = (img.naturalWidth || 120) / (img.naturalHeight || 130);
-                    const c = document.createElement('canvas');
-                    c.height = targetH;
-                    c.width = Math.max(1, Math.round(targetH * ratio));
-                    const ctx = c.getContext('2d');
+                img.onload = function() {
+                    const natW = img.naturalWidth || 120;
+                    const natH = img.naturalHeight || 130;
+                    const ratio = natW / natH;
+                    const canvasH = targetHeight;
+                    const canvasW = Math.max(1, Math.round(canvasH * ratio));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvasW;
+                    canvas.height = canvasH;
+                    const ctx = canvas.getContext('2d');
                     ctx.fillStyle = '#FFFFFF';
-                    ctx.fillRect(0, 0, c.width, c.height);
-                    ctx.drawImage(img, 0, 0, c.width, c.height);
-                    resolve({ dataUrl: c.toDataURL('image/png'), ratio });
+                    ctx.fillRect(0, 0, canvasW, canvasH);
+                    ctx.drawImage(img, 0, 0, canvasW, canvasH);
+                    resolve({ dataUrl: canvas.toDataURL('image/png'), ratio });
                 };
                 img.onerror = () => resolve(null);
-                if (isSvg) {
-                    const blob = new Blob([sourceUrl], { type: 'image/svg+xml;charset=utf-8' });
-                    img.src = URL.createObjectURL(blob);
+                if (isSvgString) {
+                    const svgBlob = new Blob([sourceUrl], { type: 'image/svg+xml;charset=utf-8' });
+                    img.src = URL.createObjectURL(svgBlob);
                 } else {
                     img.src = sourceUrl;
                 }
             });
         }
 
-        // Construir PDF Vectorial del Acta de Entrega con Fotos y Firma
+        // 7. Motor PDF limpio con avance vertical estricto (sin texto encimado)
         async function buildActaPdf() {
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({
-                orientation: 'portrait',
-                unit: 'mm',
-                format: 'letter'
-            });
-
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
             const pageWidth = doc.internal.pageSize.getWidth();
             const pageHeight = doc.internal.pageSize.getHeight();
             const margin = 15;
-            let y = 15;
+            const rightX = pageWidth - margin;
+            let y = 13;
 
             // Franja roja superior
             doc.setFillColor(220, 38, 38);
             doc.rect(0, 0, pageWidth, 4, 'F');
 
-            // Logotipo RedSin
-            const logoObj = brandState.customLogoDataUrl
-                ? await renderLogoToPng(brandState.customLogoDataUrl, false, 220)
-                : await renderLogoToPng(REDSIN_DEFAULT_SVG, true, 220);
+            // Encabezado con escudo/logo + letras
+            const logoSource = brandState.customLogoDataUrl
+                ? await renderSourceToWhitePngWithRatio(brandState.customLogoDataUrl, false, 200)
+                : await renderSourceToWhitePngWithRatio(REDSIN_DEFAULT_SVG, true, 200);
 
-            let textX = margin;
-            if (logoObj) {
-                const h = 16;
-                const w = Math.min(48, h * logoObj.ratio);
-                doc.addImage(logoObj.dataUrl, 'PNG', margin, y, w, h);
-                textX = margin + w + 4;
+            let textStartX = margin;
+            if (logoSource) {
+                const logoH = 17;
+                const logoW = Math.min(44, logoH * logoSource.ratio);
+                doc.addImage(logoSource.dataUrl, 'PNG', margin, y, logoW, logoH);
+                textStartX = margin + logoW + 4;
             }
 
             if (!brandState.combinedLogoMode) {
                 if (brandState.customWordmarkDataUrl) {
-                    const wmObj = await renderLogoToPng(brandState.customWordmarkDataUrl, false, 150);
-                    if (wmObj) {
-                        const wh = 8;
-                        const ww = Math.min(52, wh * wmObj.ratio);
-                        doc.addImage(wmObj.dataUrl, 'PNG', textX, y + 1, ww, wh);
+                    const wmSource = await renderSourceToWhitePngWithRatio(brandState.customWordmarkDataUrl, false, 140);
+                    if (wmSource) {
+                        const wmH = 7.5;
+                        const wmW = Math.min(48, wmH * wmSource.ratio);
+                        doc.addImage(wmSource.dataUrl, 'PNG', textStartX, y + 1, wmW, wmH);
                     }
                 } else {
                     doc.setFont('helvetica', 'bold');
                     doc.setFontSize(17);
                     doc.setTextColor(17, 24, 39);
-                    doc.text('Red', textX, y + 6.5);
+                    doc.text('Red', textStartX, y + 6.5);
                     const rw = doc.getTextWidth('Red');
                     doc.setTextColor(220, 38, 38);
-                    doc.text('Sin', textX + rw, y + 6.5);
+                    doc.text('Sin', textStartX + rw, y + 6.5);
                 }
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(7.5);
                 doc.setTextColor(220, 38, 38);
-                doc.text('SEGURIDAD ELECTRÓNICA', textX, y + 11.5);
+                doc.text('SEGURIDAD ELECTRÓNICA', textStartX, y + 11.8);
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(7);
                 doc.setTextColor(100, 116, 139);
-                doc.text('Bitácora Técnica y Entrega de Proyecto', textX, y + 15.5);
+                doc.text('Bitácora Técnica y Entrega de Proyecto', textStartX, y + 15.8);
             }
 
-            // Badge derecho
-            const rightX = pageWidth - margin;
-            doc.setFillColor(17, 24, 39);
-            doc.roundedRect(rightX - 48, y, 48, 7, 1.5, 1.5, 'F');
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8);
-            doc.setTextColor(255, 255, 255);
-            doc.text('ACTA DE ENTREGA', rightX - 24, y + 4.8, { align: 'center' });
+            // Datos a la derecha: Etiqueta, Folio, Fecha, Ref Cotización
+            const folio = document.getElementById('acta-folio-input').value.trim() || generateActaFolio();
+            const dateStr = document.getElementById('acta-date').value || getTodayIso();
+            const linkedQuote = document.getElementById('acta-linked-quote').value;
 
-            const dateVal = document.getElementById('acta-date').value || getTodayIso();
-            const linkedQuote = document.getElementById('acta-linked-quote').value || '';
-            actaFolio = document.getElementById('acta-folio-input').value.trim() || actaFolio;
-            doc.setFontSize(9);
+            doc.setFillColor(17, 24, 39);
+            doc.roundedRect(rightX - 42, y, 42, 6.8, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.8);
+            doc.setTextColor(255, 255, 255);
+            doc.text('ACTA DE ENTREGA', rightX - 21, y + 4.7, { align: 'center' });
+
+            doc.setFontSize(8.8);
             doc.setTextColor(220, 38, 38);
-            doc.text(`Folio: ${actaFolio}`, rightX, y + 11.5, { align: 'right' });
+            doc.text(`Folio: ${folio}`, rightX, y + 11.2, { align: 'right' });
+
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8);
+            doc.setFontSize(7.5);
             doc.setTextColor(71, 85, 105);
-            doc.text(`Fecha: ${dateVal}`, rightX, y + 15.8, { align: 'right' });
+            doc.text(`Fecha: ${dateStr}`, rightX, y + 15.2, { align: 'right' });
+
             if (linkedQuote) {
                 doc.setFont('helvetica', 'bold');
-                doc.setFontSize(7.5);
                 doc.setTextColor(17, 24, 39);
-                doc.text(`Ref. Cotización: ${linkedQuote}`, rightX, y + 19.6, { align: 'right' });
+                doc.text(`Ref. Cotización: ${linkedQuote}`, rightX, y + 19.2, { align: 'right' });
+                y += 23;
+            } else {
+                y += 21;
             }
 
-            // Observaciones adicionales
-            const notesText = document.getElementById('acta-notes').value.trim();
-            if (notesText) {
-                y += 2;
-                doc.setFillColor(248, 250, 252);
-                const noteLines = doc.splitTextToSize(`Observaciones: ${notesText}`, pageWidth - (margin * 2) - 6);
-                const boxH = Math.max(8, noteLines.length * 4.2 + 4);
-                doc.roundedRect(margin, y, pageWidth - (margin * 2), boxH, 1.5, 1.5, 'F');
+            // Línea divisoria del encabezado
+            doc.setDrawColor(17, 24, 39);
+            doc.setLineWidth(0.6);
+            doc.line(margin, y, rightX, y);
+            y += 5;
+
+            // Recuadro de Cliente / Sistema / Ubicación
+            const clientName = document.getElementById('acta-client').value.trim() || 'Público en General';
+            const systemLabel = getSystemLabel();
+            const locationVal = document.getElementById('acta-location').value.trim();
+
+            doc.setFillColor(248, 250, 252);
+            doc.roundedRect(margin, y, pageWidth - (margin * 2), 18, 2, 2, 'F');
+            doc.setFillColor(220, 38, 38);
+            doc.rect(margin, y, 1.8, 18, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7);
+            doc.setTextColor(100, 116, 139);
+            doc.text('CLIENTE / EMPRESA:', margin + 5, y + 5);
+            doc.text('SISTEMA ENTREGADO:', rightX - 4, y + 5, { align: 'right' });
+
+            doc.setFontSize(10.2);
+            doc.setTextColor(17, 24, 39);
+            doc.text(clientName, margin + 5, y + 10.6);
+
+            doc.setFontSize(9.2);
+            doc.setTextColor(220, 38, 38);
+            doc.text(systemLabel, rightX - 4, y + 10.6, { align: 'right' });
+
+            if (locationVal) {
                 doc.setFont('helvetica', 'normal');
-                doc.setFontSize(8);
+                doc.setFontSize(7.5);
                 doc.setTextColor(71, 85, 105);
-                doc.text(noteLines, margin + 3, y + 4.8);
-                y += boxH + 4;
-            } else {
+                doc.text(`Ubicación: ${locationVal}`, margin + 5, y + 15.2);
+            }
+            y += 24;
+
+            // SECCIÓN 1: ÚNICAMENTE pruebas marcadas con palomita verde
+            const checkedItems = checklist.filter(i => i.checked && i.label.trim());
+            const notesText = document.getElementById('acta-notes').value.trim();
+
+            if (checkedItems.length > 0 || notesText) {
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9);
+                doc.setTextColor(17, 24, 39);
+                doc.text('1. VERIFICACIÓN DE PRUEBAS TÉCNICAS Y OPERACIÓN', margin, y);
+                y += 5.5;
+
+                checkedItems.forEach((item) => {
+                    doc.setFillColor(34, 197, 94);
+                    doc.roundedRect(margin, y - 3.3, 4.4, 4.4, 0.8, 0.8, 'F');
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(6.2);
+                    doc.setTextColor(255, 255, 255);
+                    doc.text('OK', margin + 2.2, y - 0.3, { align: 'center' });
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(8.5);
+                    doc.setTextColor(30, 41, 59);
+                    const lines = doc.splitTextToSize(item.label.trim(), pageWidth - (margin * 2) - 8);
+                    doc.text(lines, margin + 6.8, y);
+                    y += Math.max(5.4, lines.length * 4.2);
+                });
+
+                if (notesText) {
+                    y += 1.5;
+                    const noteLines = doc.splitTextToSize(`Observaciones: ${notesText}`, pageWidth - (margin * 2) - 6);
+                    const boxH = Math.max(8.5, noteLines.length * 4 + 4.5);
+                    doc.setFillColor(248, 250, 252);
+                    doc.roundedRect(margin, y, pageWidth - (margin * 2), boxH, 1.5, 1.5, 'F');
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(7.8);
+                    doc.setTextColor(51, 65, 85);
+                    doc.text(noteLines, margin + 3, y + 4.8);
+                    y += boxH + 3;
+                }
                 y += 3;
             }
 
-            // Evidencia Fotográfica (hasta 4 fotos en cuadrícula de 2 columnas)
+            // SECCIÓN 2: Evidencia fotográfica (cuadrícula 2x2)
             if (evidencePhotos.length > 0) {
                 doc.setFont('helvetica', 'bold');
                 doc.setFontSize(9);
                 doc.setTextColor(17, 24, 39);
                 doc.text('2. EVIDENCIA FOTOGRÁFICA DE INSTALACIÓN', margin, y);
-                y += 4;
+                y += 4.5;
 
-                const colGap = 6;
-                const photoW = (pageWidth - (margin * 2) - colGap) / 2;
-                const photoH = 36;
+                const gap = 6;
+                const cellW = (pageWidth - (margin * 2) - gap) / 2;
+                const cellH = 38;
 
-                evidencePhotos.forEach((photo, idx) => {
+                evidencePhotos.slice(0, 4).forEach((photo, idx) => {
                     const col = idx % 2;
                     const row = Math.floor(idx / 2);
-                    const px = margin + col * (photoW + colGap);
-                    const py = y + row * (photoH + 9);
+                    const xPos = margin + col * (cellW + gap);
+                    const yPos = y + row * (cellH + 8);
 
-                    doc.setDrawColor(203, 213, 225);
-                    doc.rect(px, py, photoW, photoH);
-                    doc.addImage(photo.dataUrl, 'JPEG', px + 0.5, py + 0.5, photoW - 1, photoH - 1);
+                    doc.setDrawColor(226, 232, 240);
+                    doc.setLineWidth(0.35);
+                    doc.roundedRect(xPos, yPos, cellW, cellH, 1.5, 1.5);
+                    doc.addImage(photo.dataUrl, 'JPEG', xPos + 0.8, yPos + 0.8, cellW - 1.6, cellH - 1.6);
 
                     doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(7.5);
-                    doc.setTextColor(71, 85, 105);
-                    doc.text(photo.caption || `Evidencia ${idx + 1}`, px + (photoW / 2), py + photoH + 4.2, { align: 'center' });
+                    doc.setFontSize(7.2);
+                    doc.setTextColor(51, 65, 85);
+                    doc.text((photo.caption || `Evidencia ${idx + 1}`).slice(0, 45), xPos + (cellW / 2), yPos + cellH + 4, { align: 'center' });
                 });
-
-                const rowsCount = Math.ceil(evidencePhotos.length / 2);
-                y += rowsCount * (photoH + 9) + 3;
             }
 
-            // Bloque de Firma de Conformidad (anclado en la parte inferior antes del pie)
-            const sigBlockY = Math.max(y + 2, pageHeight - 58);
-
+            // Sección de Firmas al pie de la página
+            const sigY = pageHeight - 44;
             doc.setDrawColor(226, 232, 240);
-            doc.line(margin, sigBlockY, pageWidth - margin, sigBlockY);
+            doc.setLineWidth(0.4);
+            doc.line(margin, sigY - 6, rightX, sigY - 6);
 
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(7.5);
-            doc.setTextColor(71, 85, 105);
-            const legalText = 'El cliente manifiesta haber recibido el sistema instalado funcionando correctamente, así como la capacitación básica para su operación y manejo.';
-            const legalLines = doc.splitTextToSize(legalText, pageWidth - (margin * 2));
-            doc.text(legalLines, margin, sigBlockY + 4.5);
+            doc.setFontSize(7.2);
+            doc.setTextColor(100, 116, 139);
+            doc.text('El cliente manifiesta haber recibido el sistema instalado funcionando correctamente, así como la capacitación básica para su operación.', pageWidth / 2, sigY - 2, { align: 'center' });
 
-            const sigAreaY = sigBlockY + 13;
-            // Firma del cliente (izquierda)
-            if (hasSignature) {
-                const sigImgUrl = sigCanvas.toDataURL('image/png');
-                doc.addImage(sigImgUrl, 'PNG', margin + 10, sigAreaY, 55, 22);
+            const leftCenterX = margin + 42;
+            const rightCenterX = rightX - 42;
+            const lineY = sigY + 20;
+
+            // Firma Cliente
+            if (clientPad && clientPad.hasSignature()) {
+                doc.addImage(clientPad.toDataURL(), 'PNG', leftCenterX - 28, sigY + 1, 56, 18);
             }
-            doc.setDrawColor(17, 24, 39);
-            doc.line(margin + 5, sigAreaY + 23, margin + 75, sigAreaY + 23);
+            doc.setDrawColor(100, 116, 139);
+            doc.setLineWidth(0.4);
+            doc.line(leftCenterX - 32, lineY, leftCenterX + 32, lineY);
 
-            const clientName = document.getElementById('acta-client').value.trim() || 'Cliente';
             const signerName = document.getElementById('signer-name').value.trim() || clientName;
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(8);
             doc.setTextColor(17, 24, 39);
-            doc.text(signerName, margin + 40, sigAreaY + 27.5, { align: 'center' });
-            // Sello y Firma Técnico RedSin (derecha)
-            if (hasTechSignature) {
-                const techSigImgUrl = techSigCanvas.toDataURL('image/png');
-                doc.addImage(techSigImgUrl, 'PNG', pageWidth - margin - 65, sigAreaY, 55, 22);
+            doc.text(signerName, leftCenterX, lineY + 4.5, { align: 'center' });
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.8);
+            doc.setTextColor(100, 116, 139);
+            doc.text('Firma de Conformidad • Cliente', leftCenterX, lineY + 8.2, { align: 'center' });
+
+            // Firma Técnico
+            if (techPad && techPad.hasSignature()) {
+                doc.addImage(techPad.toDataURL(), 'PNG', rightCenterX - 28, sigY + 1, 56, 18);
             }
-            doc.line(pageWidth - margin - 75, sigAreaY + 23, pageWidth - margin - 5, sigAreaY + 23);
-            const techName = document.getElementById('tech-name').value.trim();
+            doc.setDrawColor(100, 116, 139);
+            doc.line(rightCenterX - 32, lineY, rightCenterX + 32, lineY);
+
+            const techName = document.getElementById('tech-name').value.trim() || 'RedSin Seguridad Electrónica';
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(8);
             doc.setTextColor(220, 38, 38);
-            doc.text(techName || 'RedSin Seguridad Electrónica', pageWidth - margin - 40, sigAreaY + 27.5, { align: 'center' });
+            doc.text(techName, rightCenterX, lineY + 4.5, { align: 'center' });
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(7);
+            doc.setFontSize(6.8);
             doc.setTextColor(100, 116, 139);
-            doc.text(techName ? 'Técnico • RedSin Seguridad Electrónica' : 'Ingeniería y Soporte Técnico', pageWidth - margin - 40, sigAreaY + 31.2, { align: 'center' });
+            doc.text('Ingeniería y Soporte Técnico', rightCenterX, lineY + 8.2, { align: 'center' });
 
-            // Pie de página
-            doc.setFontSize(7);
+            // Pie de documento
+            doc.setFontSize(6.8);
             doc.setTextColor(148, 163, 184);
-            doc.text(`RedSin Seguridad Electrónica • Evidencia Digital de Entrega • ${actaFolio}`, margin, pageHeight - 8);
+            doc.text(`RedSin Seguridad Electrónica • Evidencia Digital de Entrega • ${folio}`, margin, pageHeight - 8);
 
             return doc;
         }
 
         function getActaFilename() {
-            const client = (document.getElementById('acta-client').value.trim() || 'Cliente')
+            const cleanClient = (document.getElementById('acta-client').value.trim() || 'Cliente')
                 .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s_-]/g, '')
                 .replace(/\s+/g, '_');
-            return `Acta_Entrega_RedSin_${client}.pdf`;
+            const folio = document.getElementById('acta-folio-input').value.trim() || 'ACT';
+            return `Acta_RedSin_${folio}_${cleanClient}.pdf`;
+        }
+
+        // 8. Historial de Actas Generadas
+        function loadSavedActas() {
+            try {
+                const raw = localStorage.getItem(ACTAS_HISTORY_KEY);
+                savedActas = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(savedActas)) savedActas = [];
+            } catch (e) {
+                savedActas = [];
+            }
+        }
+
+        function saveCurrentActaToHistory() {
+            try {
+                const folio = document.getElementById('acta-folio-input').value.trim() || generateActaFolio();
+                const selSystem = document.getElementById('acta-system').value;
+                const entry = {
+                    folio,
+                    linkedQuote: document.getElementById('acta-linked-quote').value || '',
+                    client: document.getElementById('acta-client').value.trim() || 'Cliente',
+                    systemValue: selSystem,
+                    systemCustom: document.getElementById('acta-system-custom').value.trim(),
+                    systemLabel: getSystemLabel(),
+                    date: document.getElementById('acta-date').value || getTodayIso(),
+                    location: document.getElementById('acta-location').value.trim(),
+                    notes: document.getElementById('acta-notes').value.trim(),
+                    signerName: document.getElementById('signer-name').value.trim(),
+                    techName: document.getElementById('tech-name').value.trim(),
+                    checklist: checklist.map(i => ({ ...i })),
+                    checksCount: checklist.filter(i => i.checked).length,
+                    photosCount: evidencePhotos.length,
+                    savedAt: new Date().toISOString()
+                };
+                const idx = savedActas.findIndex(a => a.folio === folio);
+                if (idx !== -1) savedActas[idx] = entry;
+                else savedActas.unshift(entry);
+                localStorage.setItem(ACTAS_HISTORY_KEY, JSON.stringify(savedActas));
+                renderSavedActasList();
+            } catch (e) {
+                console.warn('No se pudo guardar en historial de actas:', e);
+            }
+        }
+
+        function loadActaIntoForm(folio) {
+            const entry = savedActas.find(a => a.folio === folio);
+            if (!entry) return;
+            document.getElementById('acta-folio-input').value = entry.folio || generateActaFolio();
+            document.getElementById('acta-linked-quote').value = entry.linkedQuote || '';
+            document.getElementById('acta-client').value = entry.client || '';
+            document.getElementById('acta-system').value = entry.systemValue || 'CCTV / Cámaras';
+            document.getElementById('acta-system-custom').value = entry.systemCustom || '';
+            toggleCustomSystemInput();
+            document.getElementById('acta-date').value = entry.date || getTodayIso();
+            document.getElementById('acta-location').value = entry.location || '';
+            document.getElementById('acta-notes').value = entry.notes || '';
+            document.getElementById('signer-name').value = entry.signerName || '';
+            document.getElementById('tech-name').value = entry.techName || '';
+            checklist = Array.isArray(entry.checklist) && entry.checklist.length > 0
+                ? entry.checklist.map(i => ({ ...i }))
+                : DEFAULT_CHECKLIST.map(i => ({ ...i }));
+            renderChecklist();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Acta ${entry.folio} cargada`, '✓');
+        }
+
+        function deleteSavedActa(folio) {
+            savedActas = savedActas.filter(a => a.folio !== folio);
+            try {
+                localStorage.setItem(ACTAS_HISTORY_KEY, JSON.stringify(savedActas));
+            } catch (e) {}
+            renderSavedActasList();
+            showToast('Acta eliminada', '🗑️');
+        }
+
+        function renderSavedActasList() {
+            const countEl = document.getElementById('saved-actas-count');
+            const listEl = document.getElementById('saved-actas-list');
+            countEl.textContent = `${savedActas.length} guardada${savedActas.length === 1 ? '' : 's'}`;
+
+            if (savedActas.length === 0) {
+                listEl.innerHTML = `<div class="bg-iosCard/60 rounded-3xl p-5 text-center border border-dashed border-white/10"><p class="text-xs text-iosGray">Las actas que descargues o compartas se guardarán aquí automáticamente.</p></div>`;
+                return;
+            }
+
+            listEl.innerHTML = savedActas.map(a => `
+                <article class="bg-iosCard rounded-2xl p-3.5 border border-white/10 flex items-center justify-between gap-2.5">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-extrabold text-iosRed">${a.folio}</span>
+                            <span class="text-[11px] text-iosGray">• ${a.date || ''}</span>
+                        </div>
+                        <p class="text-sm font-bold text-white truncate">${a.client || 'Cliente'}</p>
+                        <p class="text-[11px] text-iosGray truncate">${a.systemLabel || ''} • ${a.checksCount || 0} pruebas ✓${a.linkedQuote ? ' • ' + a.linkedQuote : ''}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="loadActaIntoForm('${a.folio}')" class="px-3 py-1.5 rounded-xl bg-iosRed/20 border border-iosRed/35 text-iosRed text-xs font-bold active:scale-95">Editar</button>
+                        <button type="button" onclick="deleteSavedActa('${a.folio}')" class="p-2 rounded-xl bg-white/10 text-iosGray hover:text-iosRed active:scale-95" title="Eliminar">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </article>
+            `).join('');
         }
 
         async function downloadActaPdf() {
             try {
                 const doc = await buildActaPdf();
                 doc.save(getActaFilename());
+                saveCurrentActaToHistory();
                 showToast('Acta PDF descargada', '📄');
             } catch (e) {
                 console.error(e);
@@ -815,22 +977,44 @@
                 const blob = doc.output('blob');
                 const filename = getActaFilename();
                 const file = new File([blob], filename, { type: 'application/pdf' });
+                saveCurrentActaToHistory();
 
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     await navigator.share({
-                        title: `Acta de Entrega ${actaFolio} - RedSin`,
-                        text: `Acta de entrega técnica firmada (${actaFolio})`,
+                        title: filename,
+                        text: `Acta de Entrega Técnica - RedSin Seguridad Electrónica`,
                         files: [file]
                     });
                 } else {
                     doc.save(filename);
-                    showToast('PDF descargado para enviar', '📤');
+                    showToast('Acta descargada para compartir', '📤');
                 }
             } catch (e) {
                 if (e.name !== 'AbortError') {
                     await downloadActaPdf();
                 }
             }
+        }
+
+        function resetActaForm() {
+            document.getElementById('acta-folio-input').value = generateActaFolio();
+            document.getElementById('acta-linked-quote').value = '';
+            document.getElementById('acta-client').value = '';
+            document.getElementById('acta-system').value = 'CCTV / Cámaras';
+            document.getElementById('acta-system-custom').value = '';
+            toggleCustomSystemInput();
+            document.getElementById('acta-date').value = getTodayIso();
+            document.getElementById('acta-location').value = '';
+            document.getElementById('acta-notes').value = '';
+            document.getElementById('signer-name').value = '';
+            document.getElementById('tech-name').value = '';
+            checklist = DEFAULT_CHECKLIST.map(i => ({ ...i }));
+            evidencePhotos = [];
+            clearClientSignature();
+            clearTechSignature();
+            renderChecklist();
+            renderPhotosGrid();
+            showToast('Nueva acta lista', '✓');
         }
 
         let toastTimer = null;
@@ -847,15 +1031,20 @@
             }, 2200);
         }
 
-        // Inicializar
+        // Inicialización
         loadBrand();
-        loadLinkedQuotesDropdown();
-        actaFolio = generateActaFolio();
-        document.getElementById('acta-folio-input').value = actaFolio;
+        loadLinkedQuotes();
+        loadSavedActas();
+        document.getElementById('acta-folio-input').value = generateActaFolio();
         document.getElementById('acta-date').value = getTodayIso();
         renderChecklist();
         renderPhotosGrid();
-        setTimeout(initSignaturePad, 100);
+        renderSavedActasList();
+
+        setTimeout(() => {
+            clientPad = createSignaturePad('client-sig-canvas');
+            techPad = createSignaturePad('tech-sig-canvas');
+        }, 80);
     </script>
 </body>
 </html>
