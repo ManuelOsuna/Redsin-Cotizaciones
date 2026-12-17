@@ -6,12 +6,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="RedSin QR">
-    <title>RedSin • Etiquetas QR de Equipos</title>
+    <title>RedSin • Etiquetas QR Rack</title>
+    <!-- Favicon limpio RedSin -->
     <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 130'%3E%3Cpath d='M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z' fill='%23FFFFFF' stroke='%23DC2626' stroke-width='7' stroke-linejoin='round'/%3E%3Ccircle cx='60' cy='63' r='18' fill='none' stroke='%23DC2626' stroke-width='3.5'/%3E%3C/svg%3E">
+    <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -21,8 +23,9 @@
                         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
                     },
                     colors: {
-                        iosBg: '#000000',
-                        iosCard: '#1C1C1E',
+                        charcoal: '#111827',
+                        iosBg: '#09090B',
+                        iosCard: '#141418',
                         iosRed: '#DC2626',
                         iosGreen: '#30D158',
                         iosOrange: '#FF9F0A',
@@ -34,235 +37,274 @@
     </script>
     <style>
         body {
-            background-color: #000000;
+            background-color: #09090B;
             color: #FFFFFF;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
         }
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        input, textarea, select {
+            user-select: text;
+        }
         .ios-blur {
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
         }
-        #qr-canvas-container img,
-        #qr-canvas-container canvas {
-            margin: 0 auto;
+        /* Mantener el QR nítido en pantallas Retina */
+        #qr-canvas-holder img,
+        #qr-canvas-holder canvas {
+            width: 100% !important;
+            height: 100% !important;
             display: block;
-            border-radius: 6px;
+            image-rendering: pixelated;
         }
     </style>
 </head>
-<body class="min-h-screen pb-28 font-sans antialiased">
+<body class="min-h-screen font-sans antialiased">
 
     <!-- Toast estilo Dynamic Island -->
     <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-8 pointer-events-none">
-        <div class="bg-[#2C2C2E]/95 ios-blur border border-white/15 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+        <div class="bg-[#1C1C22]/95 ios-blur border border-white/15 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium">
             <span id="toast-icon" class="text-iosGreen text-base">✓</span>
             <span id="toast-msg">Listo</span>
         </div>
     </div>
 
-    <!-- MODO VISOR DE ESCANEO QR (Se abre automáticamente cuando escaneas un QR físico con la cámara del iPhone) -->
-    <div id="scanned-viewer" class="hidden max-w-md mx-auto px-4 pt-6 space-y-4">
-        <div class="bg-white text-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-white/20">
-            <div class="bg-[#DC2626] h-2 w-full"></div>
+    <!-- ===================================================================== -->
+    <!-- MODO 1: VISTA PÚBLICA SEGURA (SOLO LECTURA AL ESCANEAR EL QR)         -->
+    <!-- Sin menú, sin botón de volver a etiquetas y sin barra inferior        -->
+    <!-- ===================================================================== -->
+    <main id="scanned-viewer" class="hidden min-h-screen flex items-center justify-center p-4 bg-[#09090B]">
+        <div class="w-full max-w-md bg-white text-slate-900 rounded-3xl shadow-2xl overflow-hidden border border-white/15">
+            <!-- Franja superior roja corporativa -->
+            <div class="h-2 bg-iosRed w-full"></div>
+
             <div class="p-5 space-y-4">
-                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <div id="scan-logo-wrap" class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-1 overflow-hidden"></div>
-                        <div>
-                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#DC2626]">Ficha Técnica de Equipo</p>
-                            <h2 class="text-base font-extrabold text-slate-900 leading-tight">RedSin Seguridad</h2>
+                <!-- Cabecera de la ficha -->
+                <div class="flex items-center justify-between gap-3 border-b border-slate-200 pb-3.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div id="scan-logo-wrap" class="w-11 h-11 rounded-2xl bg-white border border-slate-200 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-sm">
+                            <!-- Logo dinámico o escudo vectorial -->
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wider text-iosRed truncate">Ficha Técnica de Equipo</p>
+                            <h1 class="text-base font-black text-slate-900 leading-tight truncate">RedSin Seguridad</h1>
                         </div>
                     </div>
-                    <span id="scan-tag-id" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">EQ-001</span>
+                    <span id="scan-id" class="px-3 py-1 rounded-xl bg-charcoal text-white text-xs font-extrabold shrink-0">EQ-001</span>
                 </div>
 
-                <div class="bg-slate-50 rounded-2xl p-3.5 border-l-4 border-[#DC2626]">
-                    <span class="text-[10px] font-bold uppercase text-slate-500 block">Cliente / Sitio</span>
-                    <p id="scan-client" class="text-base font-extrabold text-slate-900 mt-0.5">-</p>
-                    <p id="scan-location" class="text-xs text-slate-600 mt-0.5">-</p>
+                <!-- Cliente y Ubicación -->
+                <div class="bg-slate-50 border border-slate-200 border-l-4 border-l-iosRed rounded-2xl p-3.5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Cliente / Sitio</p>
+                    <p id="scan-client" class="text-lg font-extrabold text-slate-900 mt-0.5 leading-snug">-</p>
+                    <p id="scan-location-row" class="text-xs font-medium text-slate-600 mt-1 flex items-center gap-1">
+                        <span>📍</span>
+                        <span id="scan-location">-</span>
+                    </p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5 text-xs">
-                    <div class="bg-slate-50 p-3 rounded-2xl">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Equipo / Modelo</span>
-                        <strong id="scan-equipment" class="text-slate-900 block mt-0.5">-</strong>
+                <!-- Cuadrícula de especificaciones -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Equipo / Modelo</p>
+                        <p id="scan-equipment" class="text-xs font-extrabold text-slate-900 mt-1 break-words">-</p>
                     </div>
-                    <div class="bg-slate-50 p-3 rounded-2xl">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Almacenamiento / Disco</span>
-                        <strong id="scan-storage" class="text-slate-900 block mt-0.5">-</strong>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Almacenamiento</p>
+                        <p id="scan-storage" class="text-xs font-extrabold text-slate-900 mt-1 break-words">-</p>
                     </div>
-                    <div class="bg-slate-50 p-3 rounded-2xl">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Fecha Instalación</span>
-                        <strong id="scan-date" class="text-slate-900 block mt-0.5">-</strong>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Fecha Instalación</p>
+                        <p id="scan-date" class="text-xs font-extrabold text-slate-900 mt-1">-</p>
                     </div>
-                    <div class="bg-slate-50 p-3 rounded-2xl">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Garantía</span>
-                        <strong id="scan-warranty" class="text-[#DC2626] block mt-0.5">-</strong>
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Garantía</p>
+                        <p id="scan-warranty" class="text-xs font-extrabold text-iosRed mt-1">-</p>
                     </div>
                 </div>
 
-                <div class="bg-slate-50 p-3.5 rounded-2xl">
-                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Notas Técnicas / Red (Sin contraseñas)</span>
-                    <p id="scan-notes" class="text-xs text-slate-700 mt-1 whitespace-pre-line leading-relaxed">-</p>
+                <!-- Folio de Entrega / Acta (si existe) -->
+                <div id="scan-acta-wrap" class="hidden bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Folio de Entrega / Acta</span>
+                    <span id="scan-acta" class="text-xs font-extrabold text-charcoal">-</span>
                 </div>
 
-                <div class="pt-1 flex gap-2">
-                    <button onclick="exitScannedMode()" class="w-full py-3 rounded-2xl bg-slate-900 text-white font-bold text-xs active:scale-95 transition">
-                        Crear / Ver Todas las Etiquetas QR
+                <!-- Notas técnicas sin contraseñas -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Notas Técnicas / Red (Sin contraseñas)</p>
+                    <p id="scan-notes" class="text-xs text-slate-700 mt-1.5 whitespace-pre-line leading-relaxed">-</p>
+                </div>
+
+                <!-- Pie de seguridad informativo -->
+                <p class="text-center text-[10px] font-semibold text-slate-400 pt-1">
+                    RedSin Seguridad Electrónica • Ficha de Soporte Técnico
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODO 2: GENERADOR / ADMIN (SIN PARÁMETROS EN URL)                     -->
+    <!-- ===================================================================== -->
+    <div id="admin-container" class="hidden min-h-screen pb-28">
+        <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
+
+            <!-- Header Admin -->
+            <header class="flex items-center justify-between gap-2 px-1">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="header-logo-wrap" class="w-10 h-10 rounded-2xl bg-white border border-white/20 flex items-center justify-center shadow-lg overflow-hidden shrink-0 p-1">
+                        <!-- Logo dinámico -->
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-iosRed truncate">RedSin Soporte</p>
+                        <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight truncate">Etiquetas QR Rack</h1>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <a href="./menu.html" class="px-3 py-2 rounded-2xl bg-iosRed active:scale-95 transition text-white font-bold text-xs shadow-lg shadow-iosRed/25 flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                        <span>Menú</span>
+                    </a>
+                    <button type="button" onclick="resetForm()" class="px-3 py-2 rounded-2xl bg-iosCard border border-white/10 active:scale-95 transition text-white font-bold text-xs">
+                        + Nueva
                     </button>
                 </div>
-            </div>
+            </header>
+
+            <!-- Vista Previa en Vivo de Etiqueta Física -->
+            <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-iosRed flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-iosRed"></span>
+                        Vista Previa Etiqueta (95×55 mm)
+                    </span>
+                    <span id="preview-badge-id" class="text-[11px] font-extrabold text-iosGray">EQ-001</span>
+                </div>
+
+                <!-- Sticker Físico Blanco -->
+                <div class="bg-white text-slate-900 rounded-2xl p-3.5 border-t-4 border-iosRed shadow-lg flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex items-center gap-1.5">
+                            <div id="preview-logo-wrap" class="w-6 h-6 shrink-0 flex items-center justify-center overflow-hidden"></div>
+                            <div id="preview-wordmark-wrap" class="flex items-center h-5">
+                                <span class="text-xs font-black tracking-tight text-charcoal">Red<span class="text-iosRed">Sin</span></span>
+                            </div>
+                            <span id="preview-id-pill" class="ml-auto px-2 py-0.5 rounded-md bg-charcoal text-white text-[9px] font-extrabold shrink-0">EQ-001</span>
+                        </div>
+                        <p id="preview-client" class="text-sm font-extrabold text-slate-900 truncate">Nombre del Cliente</p>
+                        <p id="preview-spec" class="text-[11px] font-medium text-slate-600 truncate">Equipo • Disco Duro</p>
+                        <p id="preview-meta" class="text-[10px] font-semibold text-slate-500 truncate">
+                            Inst: <span id="preview-date">-</span> • <span id="preview-warranty" class="text-iosRed font-bold">Garantía 1 año</span>
+                        </p>
+                        <p id="preview-acta-row" class="hidden text-[9px] font-bold text-charcoal truncate">
+                            Acta: <span id="preview-acta"></span>
+                        </p>
+                        <p class="text-[9px] font-semibold text-slate-400 pt-0.5">📱 Escanea para ver ficha técnica</p>
+                    </div>
+
+                    <!-- Contenedor del QR -->
+                    <div class="w-[88px] h-[88px] bg-white border border-slate-200 rounded-xl p-1.5 shrink-0 flex items-center justify-center">
+                        <div id="qr-canvas-holder" class="w-full h-full"></div>
+                    </div>
+                </div>
+
+                <!-- Botones Principales -->
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <button type="button" onclick="downloadStickerPdf()" class="py-3 rounded-2xl bg-iosRed text-white font-extrabold text-xs shadow-lg shadow-iosRed/25 active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <span>🖨️</span>
+                        <span>PDF Etiqueta</span>
+                    </button>
+                    <button type="button" onclick="saveCurrentTag()" class="py-3 rounded-2xl bg-white/10 border border-white/10 text-white font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <span>💾</span>
+                        <span>Guardar Ficha</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Formulario de Datos del Equipo -->
+            <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                        <span>🛠️</span> Datos del Equipo / Rack
+                    </h2>
+                    <span class="text-[10px] font-bold text-iosOrange flex items-center gap-1">
+                        <span>⚠️</span> Sin contraseñas
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                        <label for="field-id" class="text-[10px] font-bold uppercase text-iosGray block">ID Equipo</label>
+                        <input type="text" id="field-id" oninput="updateLiveSticker()" value="EQ-001" placeholder="EQ-001" class="w-full bg-transparent text-white text-xs font-extrabold pt-0.5 focus:outline-none">
+                    </div>
+                    <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                        <label for="field-client" class="text-[10px] font-bold uppercase text-iosGray block">Cliente o Sucursal</label>
+                        <input type="text" id="field-client" oninput="updateLiveSticker()" placeholder="Ej. Residencial Los Pinos" class="w-full bg-transparent text-white text-xs font-semibold pt-0.5 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                        <label for="field-equipment" class="text-[10px] font-bold uppercase text-iosGray block">Equipo / Modelo</label>
+                        <input type="text" id="field-equipment" oninput="updateLiveSticker()" placeholder="Ej. NVR 8ch / Energizador" class="w-full bg-transparent text-white text-xs font-semibold pt-0.5 focus:outline-none">
+                    </div>
+                    <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                        <label for="field-storage" class="text-[10px] font-bold uppercase text-iosGray block">Disco Duro / Cap.</label>
+                        <input type="text" id="field-storage" oninput="updateLiveSticker()" placeholder="WD Purple 2TB o N/A" class="w-full bg-transparent text-white text-xs font-semibold pt-0.5 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                        <label for="field-date" class="text-[10px] font-bold uppercase text-iosGray block">Fecha Instalación</label>
+                        <input type="date" id="field-date" onchange="updateLiveSticker()" class="w-full bg-transparent text-white text-xs font-bold pt-0.5 focus:outline-none [color-scheme:dark]">
+                    </div>
+                    <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                        <label for="field-warranty" class="text-[10px] font-bold uppercase text-iosGray block">Garantía</label>
+                        <select id="field-warranty" onchange="updateLiveSticker()" class="w-full bg-transparent text-white text-xs font-bold pt-0.5 focus:outline-none">
+                            <option value="6 meses servicio" class="bg-[#141418]">6 meses servicio</option>
+                            <option value="1 año" selected class="bg-[#141418]">1 año</option>
+                            <option value="2 años" class="bg-[#141418]">2 años</option>
+                            <option value="Sin garantía" class="bg-[#141418]">Sin garantía</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                        <label for="field-acta" class="text-[10px] font-bold uppercase text-iosGray block">Folio Entrega / Acta</label>
+                        <input type="text" id="field-acta" oninput="updateLiveSticker()" placeholder="ACT-2026-001" class="w-full bg-transparent text-white text-xs font-semibold pt-0.5 focus:outline-none">
+                    </div>
+                    <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                        <label for="field-location" class="text-[10px] font-bold uppercase text-iosGray block">Ubicación / Gabinete</label>
+                        <input type="text" id="field-location" oninput="updateLiveSticker()" placeholder="Cuarto de Sistemas" class="w-full bg-transparent text-white text-xs font-semibold pt-0.5 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                    <label for="field-notes" class="text-[10px] font-bold uppercase text-iosGray block">Notas de Configuración (IP local, canales, fuentes)</label>
+                    <textarea id="field-notes" rows="3" oninput="updateLiveSticker()" placeholder="Ej. IP NVR 192.168.1.127, 4 cámaras 4MP, 1 fuente regulada. NO incluir contraseñas." class="w-full bg-transparent text-white text-xs leading-relaxed pt-1 focus:outline-none"></textarea>
+                </div>
+            </section>
+
+            <!-- Historial de Etiquetas Guardadas -->
+            <section class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                        <span>🗂️</span> Fichas Guardadas
+                    </h2>
+                    <span id="saved-count" class="text-[11px] font-semibold text-iosGray">0 fichas</span>
+                </div>
+                <div id="saved-tags-list" class="space-y-2"></div>
+            </section>
+
         </div>
     </div>
 
-    <!-- MODO GENERADOR Y GESTOR DE ETIQUETAS QR -->
-    <div id="builder-container" class="max-w-md mx-auto px-4 pt-5 space-y-4">
-
-        <!-- Header -->
-        <header class="flex items-center justify-between px-1 gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div id="header-logo-wrap" class="w-10 h-10 rounded-2xl bg-white border border-white/20 flex items-center justify-center shadow-lg overflow-hidden shrink-0 p-1">
-                    <svg class="w-7 h-7" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
-                        <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="3.5"/>
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-iosRed truncate">RedSin Soporte</p>
-                    <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight truncate">Etiquetas QR Rack</h1>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-                <a href="./index.html" class="px-3 py-2 rounded-2xl bg-iosRed active:scale-95 transition text-white font-bold text-xs flex items-center gap-1.5" title="Ir al Menú Principal">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
-                    <span>Menú</span>
-                </a>
-                <button onclick="resetForm()" class="px-3 py-2 rounded-2xl bg-iosCard active:scale-95 transition border border-white/10 text-xs font-bold text-white shrink-0">
-                    + Nueva
-                </button>
-            </div>
-        </header>
-
-        <!-- Vista Previa de Etiqueta Adhesiva en Tiempo Real -->
-        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
-            <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-iosRed flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-iosRed"></span>
-                    Vista Previa Etiqueta Física
-                </span>
-                <span id="preview-tag-badge" class="text-[11px] font-extrabold text-iosGray">TAG-001</span>
-            </div>
-
-            <!-- Tarjeta Blanca tipo Etiqueta Lista para Pegar en DVR/Gabinete -->
-            <div id="sticker-preview-card" class="bg-white text-slate-900 rounded-2xl p-3.5 border-2 border-slate-200 shadow-lg flex items-center justify-between gap-3">
-                <div class="flex-1 min-w-0 space-y-1">
-                    <div class="flex items-center gap-1.5">
-                        <div id="sticker-logo-wrap" class="w-6 h-6 shrink-0 flex items-center justify-center"></div>
-                        <span class="text-xs font-extrabold tracking-tight text-slate-900">Red<span class="text-[#DC2626]">Sin</span></span>
-                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white ml-auto" id="sticker-id-pill">EQ-001</span>
-                    </div>
-                    <p id="sticker-client" class="text-xs font-extrabold text-slate-900 truncate pt-0.5">Cliente / Sitio</p>
-                    <p id="sticker-equip" class="text-[11px] font-semibold text-slate-700 truncate">NVR / DVR • Sin especificar</p>
-                    <div class="flex items-center gap-2 text-[10px] text-slate-500 pt-0.5">
-                        <span id="sticker-date">Inst: Hoy</span>
-                        <span>•</span>
-                        <span id="sticker-warranty" class="font-bold text-[#DC2626]">Garantía 1 año</span>
-                    </div>
-                    <p class="text-[9px] text-slate-400 font-medium pt-0.5">📱 Escanea para ver ficha técnica</p>
-                </div>
-
-                <!-- Código QR generado -->
-                <div class="bg-white p-1.5 rounded-xl border border-slate-200 shrink-0 text-center">
-                    <div id="qr-canvas-container" class="w-[88px] h-[88px] flex items-center justify-center"></div>
-                </div>
-            </div>
-
-            <!-- Botones de Acción de la Etiqueta -->
-            <div class="grid grid-cols-2 gap-2 pt-1">
-                <button onclick="downloadStickerPdf()" class="py-3 px-3 rounded-2xl bg-iosRed active:scale-95 transition text-white font-bold text-xs shadow-lg shadow-iosRed/25 flex items-center justify-center gap-1.5">
-                    <span>🖨️ PDF Etiqueta</span>
-                </button>
-                <button onclick="saveCurrentTag()" class="py-3 px-3 rounded-2xl bg-white/10 active:scale-95 transition text-white font-bold text-xs border border-white/10 flex items-center justify-center gap-1.5">
-                    <span>💾 Guardar Ficha</span>
-                </button>
-            </div>
-        </section>
-
-        <!-- Formulario de Datos Técnicos (Sin contraseñas sensibles) -->
-        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3">
-            <div class="flex items-center justify-between">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">🛠️ Datos del Equipo / Rack</h2>
-                <span class="text-[10px] text-iosOrange font-semibold">⚠️ No incluir claves</span>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2">
-                <div class="col-span-1 bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                    <span class="text-[10px] font-semibold uppercase text-iosGray block">ID Equipo</span>
-                    <input type="text" id="field-id" oninput="updateLiveSticker()" class="w-full bg-transparent text-white text-xs font-extrabold focus:outline-none">
-                </div>
-                <div class="col-span-2 bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                    <span class="text-[10px] font-semibold uppercase text-iosGray block">Cliente o Sucursal</span>
-                    <input type="text" id="field-client" oninput="updateLiveSticker()" placeholder="Ej. Bodega Norte / Casa Osuna" class="w-full bg-transparent text-white text-xs font-bold placeholder:text-iosGray/60 focus:outline-none">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-                <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                    <span class="text-[10px] font-semibold uppercase text-iosGray block">Equipo Principal</span>
-                    <input type="text" id="field-equipment" oninput="updateLiveSticker()" placeholder="Ej. NVR Hikvision 8CH" class="w-full bg-transparent text-white text-xs font-bold placeholder:text-iosGray/60 focus:outline-none">
-                </div>
-                <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                    <span class="text-[10px] font-semibold uppercase text-iosGray block">Disco Duro / Cap.</span>
-                    <input type="text" id="field-storage" oninput="updateLiveSticker()" placeholder="Ej. WD Purple 2TB" class="w-full bg-transparent text-white text-xs font-bold placeholder:text-iosGray/60 focus:outline-none">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-                <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                    <span class="text-[10px] font-semibold uppercase text-iosGray block">Fecha Instalación</span>
-                    <input type="date" id="field-date" onchange="updateLiveSticker()" class="w-full bg-transparent text-white text-xs font-bold focus:outline-none">
-                </div>
-                <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                    <span class="text-[10px] font-semibold uppercase text-iosGray block">Garantía</span>
-                    <select id="field-warranty" onchange="updateLiveSticker()" class="w-full bg-transparent text-white text-xs font-bold focus:outline-none">
-                        <option value="Garantía 1 año" class="bg-[#1C1C1E]">1 año fábrica</option>
-                        <option value="Garantía 2 años" class="bg-[#1C1C1E]">2 años fábrica</option>
-                        <option value="Garantía 6 meses" class="bg-[#1C1C1E]">6 meses servicio</option>
-                        <option value="Póliza Mantto." class="bg-[#1C1C1E]">Póliza Mantto.</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                <span class="text-[10px] font-semibold uppercase text-iosGray block">Ubicación Física / Gabinete</span>
-                <input type="text" id="field-location" oninput="updateLiveSticker()" placeholder="Ej. Rack Site Piso 2 / Cuarto Eléctrico" class="w-full bg-transparent text-white text-xs font-medium placeholder:text-iosGray/60 focus:outline-none">
-            </div>
-
-            <div class="bg-black/45 border border-white/10 rounded-2xl px-3 py-2">
-                <span class="text-[10px] font-semibold uppercase text-iosGray block">Notas de Configuración (IP local, canales, fuentes)</span>
-                <textarea id="field-notes" rows="2" oninput="updateLiveSticker()" placeholder="Ej. IP NVR: 192.168.1.200 • 6 cámaras activas • Fuente 12V 10A" class="w-full bg-transparent text-white text-xs font-medium placeholder:text-iosGray/60 focus:outline-none mt-1"></textarea>
-            </div>
-        </section>
-
-        <!-- Lista de Etiquetas Guardadas -->
-        <section class="space-y-2.5">
-            <div class="flex items-center justify-between px-1">
-                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray">🏷️ Equipos Etiquetados</h2>
-                <span id="saved-tags-count" class="text-[11px] text-iosGray">0 guardados</span>
-            </div>
-
-            <div id="saved-tags-list" class="space-y-2.5"></div>
-        </section>
-    </div>
-
-    <!-- Barra Inferior de Navegación Interconectada (4 Páginas) -->
-    <nav class="fixed bottom-0 inset-x-0 bg-black/85 ios-blur border-t border-white/10 px-3 py-2.5 z-40">
+    <!-- Barra Inferior de Navegación (SOLO VISIBLE EN MODO ADMIN) -->
+    <nav id="bottom-nav" class="hidden fixed bottom-0 inset-x-0 bg-black/85 ios-blur border-t border-white/10 px-3 py-2.5 z-40">
         <div class="max-w-md mx-auto grid grid-cols-4 gap-1.5">
             <a href="./index.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
                 <span>🧾</span>
@@ -284,68 +326,372 @@
     </nav>
 
     <script>
-        const TAGS_STORAGE_KEY = 'redsin_qr_equipment_tags_v1';
-        const BRAND_STATE_KEY = 'cotizador_redsin_state_v2';
+        const PUBLIC_QR_BASE_URL = 'https://manuelosuna.github.io/Redsin-Cotizaciones/etiquetas_qr.html';
+        const TAGS_STORAGE_KEY = 'redsin_qr_tags_v1';
+        const LEGACY_BRAND_KEY = 'cotizador_redsin_state_v2';
 
-        const REDSIN_SHIELD_SVG = `
-            <svg viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
-                <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
-                <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="3.5"/>
+        const REDSIN_DEFAULT_SVG = `
+            <svg viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;background:#FFFFFF;">
+                <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="5.5" stroke-linejoin="round"/>
+                <path d="M40 21L60 13L80 21" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.5"/>
+                <path d="M51 58C51 52.5 55 49 60 49C65 49 69 52.5 69 58" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
             </svg>
         `;
 
+        let brandState = {
+            customLogoDataUrl: null,
+            customWordmarkDataUrl: null,
+            combinedLogoMode: false
+        };
+
         let savedTags = [];
-        let brandLogoDataUrl = null;
-        let brandWordmarkDataUrl = null;
-        let brandCombinedMode = false;
         let qrInstance = null;
 
-        function generateTagCode() {
-            const num = String(Math.floor(100 + Math.random() * 899));
-            return `EQ-${num}`;
-        }
-
         function getTodayIso() {
-            const now = new Date();
-            const y = now.getFullYear();
-            const m = String(now.getMonth() + 1).padStart(2, '0');
-            const d = String(now.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
         }
 
-        function loadBrandLogo() {
+        // Cargar identidad corporativa RedSin desde localStorage
+        function loadBrand() {
             try {
-                const raw = localStorage.getItem(BRAND_STATE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    brandLogoDataUrl = parsed.customLogoDataUrl || null;
-                    brandWordmarkDataUrl = parsed.customWordmarkDataUrl || null;
-                    brandCombinedMode = Boolean(parsed.combinedLogoMode);
+                // Primero intentar llaves individuales solicitadas
+                const directLogo = localStorage.getItem('redsin_custom_logo');
+                const directWordmark = localStorage.getItem('redsin_custom_wordmark');
+                const directCombined = localStorage.getItem('redsin_combined_logo_mode');
+
+                if (directLogo) brandState.customLogoDataUrl = directLogo;
+                if (directWordmark) brandState.customWordmarkDataUrl = directWordmark;
+                if (directCombined !== null) brandState.combinedLogoMode = directCombined === 'true';
+
+                // Respaldo de compatibilidad con el estado unificado del Cotizador
+                if (!brandState.customLogoDataUrl || !brandState.customWordmarkDataUrl) {
+                    const legacyRaw = localStorage.getItem(LEGACY_BRAND_KEY);
+                    if (legacyRaw) {
+                        const parsed = JSON.parse(legacyRaw);
+                        if (!brandState.customLogoDataUrl && parsed.customLogoDataUrl) {
+                            brandState.customLogoDataUrl = parsed.customLogoDataUrl;
+                        }
+                        if (!brandState.customWordmarkDataUrl && parsed.customWordmarkDataUrl) {
+                            brandState.customWordmarkDataUrl = parsed.customWordmarkDataUrl;
+                        }
+                        if (directCombined === null && typeof parsed.combinedLogoMode === 'boolean') {
+                            brandState.combinedLogoMode = parsed.combinedLogoMode;
+                        }
+                    }
                 }
-            } catch (e) {}
-
-            const logoHtml = brandLogoDataUrl
-                ? `<img src="${brandLogoDataUrl}" alt="RedSin" class="w-full h-full object-contain bg-white">`
-                : REDSIN_SHIELD_SVG;
-
-            document.getElementById('header-logo-wrap').innerHTML = logoHtml;
-            document.getElementById('sticker-logo-wrap').innerHTML = logoHtml;
-            document.getElementById('scan-logo-wrap').innerHTML = logoHtml;
-
-            // Si tiene imagen de letras personalizada de RedSin, mostrarla en la tarjeta de vista previa
-            const stickerHeaderBrand = document.getElementById('sticker-logo-wrap')?.parentElement;
-            if (stickerHeaderBrand && brandWordmarkDataUrl && !brandCombinedMode) {
-                const textSpan = stickerHeaderBrand.querySelector('span');
-                if (textSpan && !textSpan.dataset.replaced) {
-                    textSpan.outerHTML = `<img src="${brandWordmarkDataUrl}" alt="RedSin" class="h-4 w-auto object-contain bg-white">`;
-                }
+            } catch (e) {
+                console.warn('Error cargando logotipos:', e);
             }
 
-            if (brandLogoDataUrl) {
-                document.getElementById('app-favicon').setAttribute('href', brandLogoDataUrl);
+            const logoHtml = brandState.customLogoDataUrl
+                ? `<img src="${brandState.customLogoDataUrl}" alt="RedSin" class="w-full h-full object-contain bg-white">`
+                : `<div class="w-full h-full">${REDSIN_DEFAULT_SVG}</div>`;
+
+            const headerLogo = document.getElementById('header-logo-wrap');
+            const scanLogo = document.getElementById('scan-logo-wrap');
+            const previewLogo = document.getElementById('preview-logo-wrap');
+            if (headerLogo) headerLogo.innerHTML = logoHtml;
+            if (scanLogo) scanLogo.innerHTML = logoHtml;
+            if (previewLogo) previewLogo.innerHTML = logoHtml;
+
+            if (brandState.customLogoDataUrl) {
+                document.getElementById('app-favicon').setAttribute('href', brandState.customLogoDataUrl);
+                document.getElementById('apple-touch-icon').setAttribute('href', brandState.customLogoDataUrl);
+            }
+
+            const previewWordmark = document.getElementById('preview-wordmark-wrap');
+            if (previewWordmark) {
+                if (brandState.combinedLogoMode) {
+                    previewWordmark.innerHTML = '';
+                } else if (brandState.customWordmarkDataUrl) {
+                    previewWordmark.innerHTML = `<img src="${brandState.customWordmarkDataUrl}" alt="RedSin" class="h-4 w-auto object-contain">`;
+                } else {
+                    previewWordmark.innerHTML = `<span class="text-xs font-black tracking-tight text-charcoal">Red<span class="text-iosRed">Sin</span></span>`;
+                }
             }
         }
 
+        // Verificar si la URL trae parámetros de escaneo (?id=...&c=...)
+        function checkPublicScannedMode() {
+            const params = new URLSearchParams(window.location.search);
+            const hasParams = params.has('id') || params.has('c') || params.has('e') || params.has('n');
+
+            if (!hasParams) return false;
+
+            // Poblar SOLO la ficha técnica pública segura
+            document.getElementById('scan-id').textContent = params.get('id') || 'EQ-001';
+            document.getElementById('scan-client').textContent = params.get('c') || 'Cliente / Sitio';
+            document.getElementById('scan-equipment').textContent = params.get('e') || 'Equipo de Seguridad';
+            document.getElementById('scan-storage').textContent = params.get('d') || 'N/A';
+            document.getElementById('scan-date').textContent = params.get('f') || 'No especificada';
+            document.getElementById('scan-warranty').textContent = params.get('g') || '1 año';
+
+            const locationVal = params.get('l') || '';
+            const locRow = document.getElementById('scan-location-row');
+            if (locationVal) {
+                document.getElementById('scan-location').textContent = locationVal;
+                locRow.classList.remove('hidden');
+            } else {
+                locRow.classList.add('hidden');
+            }
+
+            const actaVal = params.get('a') || '';
+            const actaWrap = document.getElementById('scan-acta-wrap');
+            if (actaVal) {
+                document.getElementById('scan-acta').textContent = actaVal;
+                actaWrap.classList.remove('hidden');
+            } else {
+                actaWrap.classList.add('hidden');
+            }
+
+            document.getElementById('scan-notes').textContent = params.get('n') || 'Sin notas adicionales registradas.';
+
+            // Seguridad: mostrar únicamente la ficha pública y mantener oculto Admin y barra inferior
+            document.getElementById('scanned-viewer').classList.remove('hidden');
+            document.getElementById('admin-container').classList.add('hidden');
+            document.getElementById('bottom-nav').classList.add('hidden');
+
+            return true;
+        }
+
+        function getFormData() {
+            return {
+                id: document.getElementById('field-id').value.trim() || 'EQ-001',
+                client: document.getElementById('field-client').value.trim(),
+                equipment: document.getElementById('field-equipment').value.trim(),
+                storage: document.getElementById('field-storage').value.trim(),
+                date: document.getElementById('field-date').value || getTodayIso(),
+                warranty: document.getElementById('field-warranty').value || '1 año',
+                acta: document.getElementById('field-acta').value.trim(),
+                location: document.getElementById('field-location').value.trim(),
+                notes: document.getElementById('field-notes').value.trim()
+            };
+        }
+
+        // Generar URL corta con parámetros (sin Base64 inflado)
+        function buildQrTargetUrl(data) {
+            const params = new URLSearchParams();
+            if (data.id) params.set('id', data.id);
+            if (data.client) params.set('c', data.client);
+            if (data.equipment) params.set('e', data.equipment);
+            if (data.storage) params.set('d', data.storage);
+            if (data.date) params.set('f', data.date);
+            if (data.warranty) params.set('g', data.warranty);
+            if (data.location) params.set('l', data.location);
+            if (data.acta) params.set('a', data.acta);
+            if (data.notes) params.set('n', data.notes);
+            return `${PUBLIC_QR_BASE_URL}?${params.toString()}`;
+        }
+
+        function updateLiveSticker() {
+            const data = getFormData();
+
+            document.getElementById('preview-badge-id').textContent = data.id;
+            document.getElementById('preview-id-pill').textContent = data.id;
+            document.getElementById('preview-client').textContent = data.client || 'Nombre del Cliente';
+
+            const specParts = [];
+            if (data.equipment) specParts.push(data.equipment);
+            if (data.storage) specParts.push(data.storage);
+            document.getElementById('preview-spec').textContent = specParts.join(' • ') || 'Equipo • Disco Duro';
+
+            document.getElementById('preview-date').textContent = data.date;
+            document.getElementById('preview-warranty').textContent = data.warranty;
+
+            const actaRow = document.getElementById('preview-acta-row');
+            if (data.acta) {
+                document.getElementById('preview-acta').textContent = data.acta;
+                actaRow.classList.remove('hidden');
+            } else {
+                actaRow.classList.add('hidden');
+            }
+
+            // Regenerar QR en alta resolución, alto contraste y nivel L
+            const holder = document.getElementById('qr-canvas-holder');
+            holder.innerHTML = '';
+            const targetUrl = buildQrTargetUrl(data);
+
+            try {
+                qrInstance = new QRCode(holder, {
+                    text: targetUrl,
+                    width: 240,
+                    height: 240,
+                    colorDark: '#000000',
+                    colorLight: '#FFFFFF',
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+            } catch (e) {
+                console.error('Error generando QR:', e);
+            }
+        }
+
+        function getQrDataUrlForPdf() {
+            const holder = document.getElementById('qr-canvas-holder');
+            const canvas = holder.querySelector('canvas');
+            if (canvas) return canvas.toDataURL('image/png');
+            const img = holder.querySelector('img');
+            if (img && img.src) return img.src;
+            return null;
+        }
+
+        function renderSourceToWhitePngWithRatio(sourceUrl, isSvgString = false, targetHeight = 160) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    const natW = img.naturalWidth || 120;
+                    const natH = img.naturalHeight || 130;
+                    const ratio = natW / natH;
+                    const canvasH = targetHeight;
+                    const canvasW = Math.max(1, Math.round(canvasH * ratio));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvasW;
+                    canvas.height = canvasH;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, canvasW, canvasH);
+                    ctx.drawImage(img, 0, 0, canvasW, canvasH);
+                    resolve({ dataUrl: canvas.toDataURL('image/png'), ratio });
+                };
+                img.onerror = () => resolve(null);
+                if (isSvgString) {
+                    const svgBlob = new Blob([sourceUrl], { type: 'image/svg+xml;charset=utf-8' });
+                    img.src = URL.createObjectURL(svgBlob);
+                } else {
+                    img.src = sourceUrl;
+                }
+            });
+        }
+
+        // Exportar etiqueta física PDF vectorial (95mm x 55mm)
+        async function downloadStickerPdf() {
+            try {
+                const data = getFormData();
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({
+                    orientation: 'landscape',
+                    unit: 'mm',
+                    format: [95, 55]
+                });
+
+                // Fondo blanco y franja superior roja
+                doc.setFillColor(255, 255, 255);
+                doc.rect(0, 0, 95, 55, 'F');
+                doc.setFillColor(220, 38, 38);
+                doc.rect(0, 0, 95, 3, 'F');
+
+                // Logotipo RedSin
+                const logoSrc = brandState.customLogoDataUrl
+                    ? await renderSourceToWhitePngWithRatio(brandState.customLogoDataUrl, false, 160)
+                    : await renderSourceToWhitePngWithRatio(REDSIN_DEFAULT_SVG, true, 160);
+
+                let textX = 4;
+                if (logoSrc) {
+                    const lH = 8.5;
+                    const lW = Math.min(20, lH * logoSrc.ratio);
+                    doc.addImage(logoSrc.dataUrl, 'PNG', 4, 5, lW, lH);
+                    textX = 4 + lW + 2;
+                }
+
+                if (!brandState.combinedLogoMode) {
+                    if (brandState.customWordmarkDataUrl) {
+                        const wmSrc = await renderSourceToWhitePngWithRatio(brandState.customWordmarkDataUrl, false, 120);
+                        if (wmSrc) {
+                            const wmH = 4.2;
+                            const wmW = Math.min(26, wmH * wmSrc.ratio);
+                            doc.addImage(wmSrc.dataUrl, 'PNG', textX, 5.5, wmW, wmH);
+                        }
+                    } else {
+                        doc.setFont('helvetica', 'bold');
+                        doc.setFontSize(9.5);
+                        doc.setTextColor(17, 24, 39);
+                        doc.text('Red', textX, 9);
+                        const rw = doc.getTextWidth('Red');
+                        doc.setTextColor(220, 38, 38);
+                        doc.text('Sin', textX + rw, 9);
+                    }
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(4.8);
+                    doc.setTextColor(100, 116, 139);
+                    doc.text('SEGURIDAD ELECTRÓNICA', textX, 12.2);
+                }
+
+                // Badge ID equipo
+                doc.setFillColor(17, 24, 39);
+                doc.roundedRect(43, 5.5, 16, 5.5, 1.2, 1.2, 'F');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(6.5);
+                doc.setTextColor(255, 255, 255);
+                doc.text(data.id, 51, 9.2, { align: 'center' });
+
+                // Línea divisoria
+                doc.setDrawColor(226, 232, 240);
+                doc.setLineWidth(0.3);
+                doc.line(4, 15, 59, 15);
+
+                // Datos de texto a la izquierda
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9.5);
+                doc.setTextColor(17, 24, 39);
+                doc.text((data.client || 'Cliente / Sitio').slice(0, 28), 4, 21);
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(6.8);
+                doc.setTextColor(51, 65, 85);
+                const specLine = [data.equipment, data.storage].filter(Boolean).join(' • ') || 'Equipo de Seguridad';
+                doc.text(specLine.slice(0, 38), 4, 26);
+
+                if (data.location) {
+                    doc.text(`Ubic: ${data.location.slice(0, 32)}`, 4, 30.8);
+                }
+
+                doc.text(`Instalación: ${data.date}`, 4, 35.8);
+
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(220, 38, 38);
+                doc.text(`Garantía: ${data.warranty}`, 4, 40.5);
+
+                if (data.acta) {
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(6.2);
+                    doc.setTextColor(17, 24, 39);
+                    doc.text(`Acta de Entrega: ${data.acta}`, 4, 45);
+                }
+
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(5.5);
+                doc.setTextColor(148, 163, 184);
+                doc.text('Escanea el QR para ver la ficha técnica del equipo', 4, 51);
+
+                // Recuadro QR a la derecha con margen blanco limpio
+                doc.setDrawColor(203, 213, 225);
+                doc.setLineWidth(0.35);
+                doc.roundedRect(61.5, 8.5, 30, 30, 1.5, 1.5);
+
+                const qrDataUrl = getQrDataUrlForPdf();
+                if (qrDataUrl) {
+                    doc.addImage(qrDataUrl, 'PNG', 63, 10, 27, 27);
+                }
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(5.6);
+                doc.setTextColor(17, 24, 39);
+                doc.text('SOPORTE TÉCNICO', 76.5, 42.5, { align: 'center' });
+
+                const safeId = data.id.replace(/[^a-zA-Z0-9_-]/g, '');
+                doc.save(`Etiqueta_QR_RedSin_${safeId}.pdf`);
+                showToast('PDF de etiqueta descargado', '🖨️');
+            } catch (e) {
+                console.error(e);
+                showToast('Error al generar PDF', '⚠️');
+            }
+        }
+
+        // Historial localStorage (redsin_qr_tags_v1)
         function loadSavedTags() {
             try {
                 const raw = localStorage.getItem(TAGS_STORAGE_KEY);
@@ -359,165 +705,47 @@
         function persistSavedTags() {
             try {
                 localStorage.setItem(TAGS_STORAGE_KEY, JSON.stringify(savedTags));
-            } catch (e) {}
-        }
-
-        // Construir URL autocontenida con los datos técnicos para que al escanear con cualquier iPhone muestre la ficha
-        function buildQrScanUrl(data) {
-            // Siempre usar el dominio público de GitHub Pages si estamos en local o vista previa
-            const isPublic = window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost') && !window.location.hostname.includes('127.0.0.1') && window.location.href.includes('manuelosuna.github.io');
-            const baseUrl = isPublic
-                ? window.location.href.split('?')[0].split('#')[0]
-                : 'https://manuelosuna.github.io/Redsin-Cotizaciones/etiquetas_qr.html';
-
-            const params = new URLSearchParams();
-            if (data.id) params.set('i', data.id);
-            if (data.client) params.set('c', data.client);
-            if (data.equipment) params.set('e', data.equipment);
-            if (data.storage) params.set('s', data.storage);
-            if (data.date) params.set('d', data.date);
-            if (data.warranty) params.set('w', data.warranty);
-            if (data.location) params.set('l', data.location);
-            if (data.notes) params.set('n', data.notes);
-
-            return `${baseUrl}?${params.toString()}`;
-        }
-
-        // Detectar si la página se abrió desde el escaneo de un código QR
-        function checkIncomingQrScan() {
-            try {
-                const params = new URLSearchParams(window.location.search);
-                let info = null;
-
-                // Soportar tanto el nuevo formato compacto (?i=...&c=...) como el anterior (?qr=...)
-                if (params.has('i') || params.has('c') || params.has('e')) {
-                    info = {
-                        i: params.get('i') || 'EQ-001',
-                        c: params.get('c') || 'Cliente / Sitio',
-                        l: params.get('l') || '',
-                        e: params.get('e') || 'No especificado',
-                        s: params.get('s') || 'N/A',
-                        d: params.get('d') || 'N/A',
-                        w: params.get('w') || 'Garantía 1 año',
-                        n: params.get('n') || ''
-                    };
-                } else if (params.get('qr')) {
-                    const decodedJson = decodeURIComponent(escape(atob(params.get('qr'))));
-                    info = JSON.parse(decodedJson);
-                }
-
-                if (!info) return false;
-
-                document.getElementById('scan-tag-id').textContent = info.i || 'EQ-001';
-                document.getElementById('scan-client').textContent = info.c || 'Cliente / Sitio';
-                document.getElementById('scan-location').textContent = info.l ? `📍 ${info.l}` : 'Ubicación no especificada';
-                document.getElementById('scan-equipment').textContent = info.e || 'No especificado';
-                document.getElementById('scan-storage').textContent = info.s || 'N/A';
-                document.getElementById('scan-date').textContent = info.d || 'N/A';
-                document.getElementById('scan-warranty').textContent = info.w || 'Garantía 1 año';
-                document.getElementById('scan-notes').textContent = info.n || 'Sin notas técnicas adicionales.';
-
-                document.getElementById('builder-container').classList.add('hidden');
-                document.getElementById('scanned-viewer').classList.remove('hidden');
-                return true;
             } catch (e) {
-                console.error('Error leyendo parámetros QR:', e);
-                return false;
+                console.warn('No se pudo guardar en localStorage:', e);
             }
-        }
-
-        function exitScannedMode() {
-            const cleanUrl = window.location.href.split('?')[0];
-            window.history.replaceState({}, document.title, cleanUrl);
-            document.getElementById('scanned-viewer').classList.add('hidden');
-            document.getElementById('builder-container').classList.remove('hidden');
-        }
-
-        function getFormData() {
-            return {
-                id: document.getElementById('field-id').value.trim() || 'EQ-001',
-                client: document.getElementById('field-client').value.trim() || 'Cliente / Sitio',
-                equipment: document.getElementById('field-equipment').value.trim() || 'Equipo CCTV / Red',
-                storage: document.getElementById('field-storage').value.trim() || 'Sin disco / N/A',
-                date: document.getElementById('field-date').value || getTodayIso(),
-                warranty: document.getElementById('field-warranty').value,
-                location: document.getElementById('field-location').value.trim(),
-                notes: document.getElementById('field-notes').value.trim()
-            };
-        }
-
-        function updateLiveSticker() {
-            const data = getFormData();
-            document.getElementById('preview-tag-badge').textContent = data.id;
-            document.getElementById('sticker-id-pill').textContent = data.id;
-            document.getElementById('sticker-client').textContent = data.client;
-            document.getElementById('sticker-equip').textContent = `${data.equipment} • ${data.storage}`;
-            document.getElementById('sticker-date').textContent = `Inst: ${data.date}`;
-            document.getElementById('sticker-warranty').textContent = data.warranty;
-
-            const qrTargetUrl = buildQrScanUrl(data);
-            const container = document.getElementById('qr-canvas-container');
-            container.innerHTML = '';
-            qrInstance = new QRCode(container, {
-                text: qrTargetUrl,
-                width: 220,
-                height: 220,
-                colorDark: '#000000',
-                colorLight: '#FFFFFF',
-                correctLevel: QRCode.CorrectLevel.L
-            });
-            // Ajustar tamaño visual dentro de la tarjeta manteniendo alta resolución interna
-            const innerEl = container.querySelector('canvas, img');
-            if (innerEl) {
-                innerEl.style.width = '88px';
-                innerEl.style.height = '88px';
-            }
-        }
-
-        function resetForm() {
-            document.getElementById('field-id').value = generateTagCode();
-            document.getElementById('field-client').value = '';
-            document.getElementById('field-equipment').value = '';
-            document.getElementById('field-storage').value = '';
-            document.getElementById('field-date').value = getTodayIso();
-            document.getElementById('field-warranty').value = 'Garantía 1 año';
-            document.getElementById('field-location').value = '';
-            document.getElementById('field-notes').value = '';
-            updateLiveSticker();
-            showToast('Nueva etiqueta lista', '🏷️');
         }
 
         function saveCurrentTag() {
             const data = getFormData();
-            const existingIdx = savedTags.findIndex(t => t.id === data.id);
+            if (!data.client && !data.equipment) {
+                showToast('Ingresa al menos Cliente o Equipo', '⚠️');
+                return;
+            }
             const entry = {
                 ...data,
                 savedAt: new Date().toISOString()
             };
-            if (existingIdx !== -1) {
-                savedTags[existingIdx] = entry;
+            const idx = savedTags.findIndex(t => t.id === data.id);
+            if (idx !== -1) {
+                savedTags[idx] = entry;
             } else {
                 savedTags.unshift(entry);
             }
             persistSavedTags();
             renderSavedTagsList();
-            showToast('Ficha guardada', '💾');
+            showToast(`Ficha ${data.id} guardada`, '💾');
         }
 
         function loadSavedTag(id) {
-            const tag = savedTags.find(t => t.id === id);
-            if (!tag) return;
-            document.getElementById('field-id').value = tag.id || '';
-            document.getElementById('field-client').value = tag.client || '';
-            document.getElementById('field-equipment').value = tag.equipment || '';
-            document.getElementById('field-storage').value = tag.storage || '';
-            document.getElementById('field-date').value = tag.date || getTodayIso();
-            document.getElementById('field-warranty').value = tag.warranty || 'Garantía 1 año';
-            document.getElementById('field-location').value = tag.location || '';
-            document.getElementById('field-notes').value = tag.notes || '';
+            const entry = savedTags.find(t => t.id === id);
+            if (!entry) return;
+            document.getElementById('field-id').value = entry.id || 'EQ-001';
+            document.getElementById('field-client').value = entry.client || '';
+            document.getElementById('field-equipment').value = entry.equipment || '';
+            document.getElementById('field-storage').value = entry.storage || '';
+            document.getElementById('field-date').value = entry.date || getTodayIso();
+            document.getElementById('field-warranty').value = entry.warranty || '1 año';
+            document.getElementById('field-acta').value = entry.acta || '';
+            document.getElementById('field-location').value = entry.location || '';
+            document.getElementById('field-notes').value = entry.notes || '';
             updateLiveSticker();
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            showToast(`Cargado: ${tag.id}`, '🏷️');
+            showToast(`Ficha ${entry.id} cargada`, '✓');
         }
 
         function deleteSavedTag(id) {
@@ -528,34 +756,32 @@
         }
 
         function renderSavedTagsList() {
-            const countEl = document.getElementById('saved-tags-count');
+            const countEl = document.getElementById('saved-count');
             const listEl = document.getElementById('saved-tags-list');
-            if (!countEl || !listEl) return;
-
-            countEl.textContent = `${savedTags.length} guardado${savedTags.length === 1 ? '' : 's'}`;
+            countEl.textContent = `${savedTags.length} ficha${savedTags.length === 1 ? '' : 's'}`;
 
             if (savedTags.length === 0) {
                 listEl.innerHTML = `
-                    <div class="bg-iosCard/60 rounded-3xl p-6 text-center border border-dashed border-white/10">
-                        <p class="text-xs text-iosGray">Aún no hay etiquetas guardadas. Completa los datos y presiona <strong class="text-white">Guardar Ficha</strong>.</p>
+                    <div class="bg-iosCard/60 border border-dashed border-white/10 rounded-3xl p-5 text-center">
+                        <p class="text-xs text-iosGray">Aún no tienes fichas guardadas. Toca <strong>Guardar Ficha</strong> para registrarlas.</p>
                     </div>
                 `;
                 return;
             }
 
-            listEl.innerHTML = savedTags.map(tag => `
+            listEl.innerHTML = savedTags.map(t => `
                 <article class="bg-iosCard rounded-2xl p-3.5 border border-white/10 flex items-center justify-between gap-2.5">
-                    <div onclick="loadSavedTag('${tag.id}')" class="min-w-0 flex-1 cursor-pointer">
+                    <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2">
-                            <span class="text-[11px] font-extrabold text-iosRed">${tag.id}</span>
-                            <span class="text-[11px] text-iosGray truncate">${tag.date || ''}</span>
+                            <span class="text-[11px] font-extrabold text-iosRed">${t.id}</span>
+                            ${t.acta ? `<span class="text-[10px] font-bold text-iosGray">• ${t.acta}</span>` : ''}
                         </div>
-                        <p class="text-sm font-bold text-white truncate">${tag.client || 'Cliente / Sitio'}</p>
-                        <p class="text-[11px] text-iosGray truncate">${tag.equipment || ''} • ${tag.storage || ''}</p>
+                        <p class="text-sm font-bold text-white truncate">${t.client || 'Sin cliente'}</p>
+                        <p class="text-[11px] text-iosGray truncate">${[t.equipment, t.storage].filter(Boolean).join(' • ') || 'Equipo'}</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                        <button onclick="loadSavedTag('${tag.id}')" class="px-2.5 py-1.5 rounded-xl bg-white/10 text-white text-xs font-semibold active:scale-95">Ver</button>
-                        <button onclick="deleteSavedTag('${tag.id}')" class="p-1.5 rounded-xl bg-iosRed/15 text-iosRed active:scale-95" title="Eliminar">
+                        <button type="button" onclick="loadSavedTag('${t.id}')" class="px-3 py-1.5 rounded-xl bg-iosRed/20 border border-iosRed/35 text-iosRed text-xs font-bold active:scale-95">Editar</button>
+                        <button type="button" onclick="deleteSavedTag('${t.id}')" class="p-2 rounded-xl bg-white/10 text-iosGray hover:text-iosRed active:scale-95" title="Eliminar">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                             </svg>
@@ -565,161 +791,19 @@
             `).join('');
         }
 
-        // Normalizar imagen (SVG o DataURL) sobre blanco puro para jsPDF
-        function renderLogoToPngForPdf(sourceUrl, isSvg = false, targetH = 180) {
-            return new Promise((resolve) => {
-                const img = new Image();
-                img.onload = () => {
-                    const ratio = (img.naturalWidth || 120) / (img.naturalHeight || 130);
-                    const c = document.createElement('canvas');
-                    c.height = targetH;
-                    c.width = Math.max(1, Math.round(targetH * ratio));
-                    const ctx = c.getContext('2d');
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.fillRect(0, 0, c.width, c.height);
-                    ctx.drawImage(img, 0, 0, c.width, c.height);
-                    resolve({ dataUrl: c.toDataURL('image/png'), ratio });
-                };
-                img.onerror = () => resolve(null);
-                if (isSvg) {
-                    const blob = new Blob([sourceUrl], { type: 'image/svg+xml;charset=utf-8' });
-                    img.src = URL.createObjectURL(blob);
-                } else {
-                    img.src = sourceUrl;
-                }
-            });
-        }
-
-        async function downloadStickerPdf() {
-            try {
-                const { jsPDF } = window.jspdf;
-                const data = getFormData();
-                const doc = new jsPDF({
-                    orientation: 'landscape',
-                    unit: 'mm',
-                    format: [95, 55]
-                });
-
-                // Fondo blanco y franja superior roja
-                doc.setFillColor(255, 255, 255);
-                doc.rect(0, 0, 95, 55, 'F');
-                doc.setFillColor(220, 38, 38);
-                doc.rect(0, 0, 95, 3.2, 'F');
-
-                // Encabezado con Logo Real / Escudo + Letras de RedSin
-                const logoObj = brandLogoDataUrl
-                    ? await renderLogoToPngForPdf(brandLogoDataUrl, false, 180)
-                    : await renderLogoToPngForPdf(REDSIN_SHIELD_SVG, true, 180);
-
-                let textX = 5;
-                if (logoObj) {
-                    const lh = 8.5;
-                    const lw = Math.min(26, lh * logoObj.ratio);
-                    doc.addImage(logoObj.dataUrl, 'PNG', 5, 5.2, lw, lh);
-                    textX = 5 + lw + 2;
-                }
-
-                if (!brandCombinedMode) {
-                    if (brandWordmarkDataUrl) {
-                        const wmObj = await renderLogoToPngForPdf(brandWordmarkDataUrl, false, 120);
-                        if (wmObj) {
-                            const wh = 4.6;
-                            const ww = Math.min(26, wh * wmObj.ratio);
-                            doc.addImage(wmObj.dataUrl, 'PNG', textX, 5.8, ww, wh);
-                        }
-                    } else {
-                        doc.setFont('helvetica', 'bold');
-                        doc.setFontSize(9.5);
-                        doc.setTextColor(17, 24, 39);
-                        doc.text('Red', textX, 9.5);
-                        const redW = doc.getTextWidth('Red');
-                        doc.setTextColor(220, 38, 38);
-                        doc.text('Sin', textX + redW, 9.5);
-                    }
-                    doc.setFont('helvetica', 'bold');
-                    doc.setFontSize(5);
-                    doc.setTextColor(100, 116, 139);
-                    doc.text('SEGURIDAD ELECTRÓNICA', textX, 12.6);
-                }
-
-                // Badge ID equipo
-                doc.setFillColor(17, 24, 39);
-                doc.roundedRect(43.5, 6.2, 15.5, 5.4, 1.2, 1.2, 'F');
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(6.5);
-                doc.setTextColor(255, 255, 255);
-                doc.text(data.id, 51.25, 9.9, { align: 'center' });
-
-                // Línea divisoria sutil
-                doc.setDrawColor(226, 232, 240);
-                doc.setLineWidth(0.3);
-                doc.line(5, 15.2, 59, 15.2);
-
-                // Datos de la etiqueta
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(9);
-                doc.setTextColor(17, 24, 39);
-                const clientLines = doc.splitTextToSize(data.client, 53);
-                doc.text(clientLines.slice(0, 2), 5, 20.5);
-
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(7.2);
-                doc.setTextColor(51, 65, 85);
-                const equipLines = doc.splitTextToSize(`${data.equipment} • ${data.storage}`, 53);
-                doc.text(equipLines.slice(0, 2), 5, 28);
-
-                if (data.location) {
-                    doc.setFontSize(6.8);
-                    doc.setTextColor(71, 85, 105);
-                    const locLines = doc.splitTextToSize(`Ubic: ${data.location}`, 53);
-                    doc.text(locLines.slice(0, 1), 5, 34);
-                }
-
-                doc.setFontSize(6.8);
-                doc.setTextColor(100, 116, 139);
-                doc.text(`Instalación: ${data.date}`, 5, 39);
-                doc.setFont('helvetica', 'bold');
-                doc.setTextColor(220, 38, 38);
-                doc.text(data.warranty, 5, 43.2);
-
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(5.8);
-                doc.setTextColor(148, 163, 184);
-                doc.text('Escanea el QR para ver la ficha técnica', 5, 50);
-
-                // Recuadro blanco para el QR con borde fino
-                doc.setDrawColor(203, 213, 225);
-                doc.setLineWidth(0.35);
-                doc.roundedRect(61.5, 10.5, 29, 29, 1.5, 1.5, 'S');
-
-                // Incrustar QR desde el canvas generado
-                const qrCanvas = document.querySelector('#qr-canvas-container canvas');
-                const qrImg = document.querySelector('#qr-canvas-container img');
-                let qrDataUrl = null;
-                if (qrCanvas) {
-                    qrDataUrl = qrCanvas.toDataURL('image/png');
-                } else if (qrImg && qrImg.src) {
-                    qrDataUrl = qrImg.src;
-                }
-
-                if (qrDataUrl) {
-                    doc.addImage(qrDataUrl, 'PNG', 62.5, 11.5, 27, 27);
-                }
-
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(6);
-                doc.setTextColor(17, 24, 39);
-                doc.text('SOPORTE TÉCNICO', 76, 43.5, { align: 'center' });
-
-                const cleanClient = (data.client || 'Equipo')
-                    .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s_-]/g, '')
-                    .replace(/\s+/g, '_');
-                doc.save(`Etiqueta_QR_RedSin_${data.id}_${cleanClient}.pdf`);
-                showToast('PDF de etiqueta descargado', '🖨️');
-            } catch (err) {
-                console.error('Error generando PDF de etiqueta:', err);
-                showToast('Error al generar PDF', '⚠️');
-            }
+        function resetForm() {
+            const nextNum = String(savedTags.length + 1).padStart(3, '0');
+            document.getElementById('field-id').value = `EQ-${nextNum}`;
+            document.getElementById('field-client').value = '';
+            document.getElementById('field-equipment').value = '';
+            document.getElementById('field-storage').value = '';
+            document.getElementById('field-date').value = getTodayIso();
+            document.getElementById('field-warranty').value = '1 año';
+            document.getElementById('field-acta').value = '';
+            document.getElementById('field-location').value = '';
+            document.getElementById('field-notes').value = '';
+            updateLiveSticker();
+            showToast('Nueva ficha lista', '✓');
         }
 
         let toastTimer = null;
@@ -733,17 +817,20 @@
             toastTimer = setTimeout(() => {
                 toast.classList.add('opacity-0', '-translate-y-8');
                 toast.classList.remove('opacity-100', 'translate-y-0');
-            }, 2000);
+            }, 2200);
         }
 
-        // Inicialización
-        loadBrandLogo();
-        loadSavedTags();
-        if (!checkIncomingQrScan()) {
-            document.getElementById('field-id').value = generateTagCode();
+        // Inicialización principal
+        loadBrand();
+        const isScanned = checkPublicScannedMode();
+        if (!isScanned) {
+            // Mostrar modo Admin y barra de navegación inferior
+            document.getElementById('admin-container').classList.remove('hidden');
+            document.getElementById('bottom-nav').classList.remove('hidden');
             document.getElementById('field-date').value = getTodayIso();
-            updateLiveSticker();
+            loadSavedTags();
             renderSavedTagsList();
+            updateLiveSticker();
         }
     </script>
 </body>
