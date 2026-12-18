@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RedSin Recibos">
+    <title>RedSin • Recibos de Pago</title>
+    <!-- Favicon dinámico de respaldo -->
+    <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 130'%3E%3Cpath d='M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z' fill='%23FFFFFF' stroke='%23DC2626' stroke-width='7' stroke-linejoin='round'/%3E%3Ccircle cx='60' cy='63' r='18' fill='none' stroke='%23DC2626' stroke-width='3.5'/%3E%3C/svg%3E">
+    <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        charcoal: '#09090B',
+                        iosCard: '#141416',
+                        iosRed: '#DC2626',
+                        iosGreen: '#30D158',
+                        iosOrange: '#FF9F0A',
+                        iosGray: '#8E8E93',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090B;
+            color: #FFFFFF;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        input, textarea, select {
+            user-select: text;
+        }
+        .ios-blur {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        canvas.sig-canvas {
+            touch-action: none;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-28 font-sans antialiased selection:bg-iosRed selection:text-white">
+
+    <!-- Notificación Toast Flotante estilo Dynamic Island -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-8 pointer-events-none">
+        <div class="bg-[#1C1C22]/95 ios-blur border border-white/15 text-white px-5 py-2.5 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+            <span id="toast-icon" class="text-iosGreen text-base">✓</span>
+            <span id="toast-msg">Listo</span>
+        </div>
+    </div>
+
+    <!-- Contenedor Principal -->
+    <div class="max-w-md mx-auto px-4 pt-5 space-y-4">
+
+        <!-- 1. Header Superior -->
+        <header class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div id="header-logo-wrap" class="w-10 h-10 rounded-2xl bg-white border border-white/20 flex items-center justify-center shadow-lg overflow-hidden shrink-0 p-1">
+                    <!-- Escudo vectorial por defecto -->
+                    <svg class="w-7 h-7" viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
+                        <path d="M40 21L60 13L80 21" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="3.5"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-iosRed truncate">RedSin Pagos</p>
+                    <h1 class="text-lg font-extrabold tracking-tight text-white leading-tight truncate">Recibos de Pago</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <a href="./index.html" class="px-3 py-2 rounded-2xl bg-iosRed active:scale-95 transition text-white font-bold text-xs shadow-lg shadow-iosRed/25 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <span>Menú</span>
+                </a>
+                <button type="button" onclick="resetForm()" class="px-3 py-2 rounded-2xl bg-iosCard border border-white/10 active:scale-95 transition text-white font-bold text-xs">
+                    + Nuevo
+                </button>
+            </div>
+        </header>
+
+        <!-- 2. Card: Vincular con Cotización -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-2.5 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                    <span>🔗</span> Vincular con Cotización
+                </h2>
+                <span id="linked-badge" class="hidden px-2 py-0.5 rounded-full bg-iosRed/20 border border-iosRed/35 text-iosRed text-[10px] font-extrabold">Vinculada</span>
+            </div>
+            <div class="bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5">
+                <select id="linked-quote-select" onchange="onSelectLinkedQuote()" class="w-full bg-transparent text-white text-xs font-semibold focus:outline-none">
+                    <option value="" class="bg-[#141416]">Sin cotización vinculada (llenar manual)</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- 3. Datos del Recibo y Cálculo en Vivo -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                    <span>🧾</span> Datos del Comprobante
+                </h2>
+                <input type="text" id="rec-folio" class="w-32 bg-iosRed/15 border border-iosRed/35 rounded-xl px-2.5 py-1 text-right text-[11px] font-extrabold text-iosRed focus:outline-none focus:border-iosRed" placeholder="REC-2026-001">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                    <label for="rec-date" class="text-[10px] font-bold uppercase text-iosGray block">Fecha de Pago</label>
+                    <input type="date" id="rec-date" class="w-full bg-transparent text-white text-xs font-bold pt-1 focus:outline-none [color-scheme:dark]">
+                </div>
+                <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                    <label for="rec-ref-quote" class="text-[10px] font-bold uppercase text-iosGray block">Ref. Cotización</label>
+                    <input type="text" id="rec-ref-quote" placeholder="COT-2026-..." class="w-full bg-transparent text-white text-xs font-bold pt-1 focus:outline-none">
+                </div>
+            </div>
+
+            <div class="bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5">
+                <label for="rec-client" class="text-[10px] font-bold uppercase text-iosGray block">Recibimos de (Cliente o Empresa)</label>
+                <input type="text" id="rec-client" placeholder="Ej. Residencial Los Pinos" class="w-full bg-transparent text-white text-sm font-semibold pt-0.5 focus:outline-none">
+            </div>
+
+            <div class="bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5">
+                <label for="rec-concept" class="text-[10px] font-bold uppercase text-iosGray block">Concepto del Pago</label>
+                <input type="text" id="rec-concept" value="Anticipo 50% por instalación de sistema de seguridad" placeholder="Ej. Anticipo 50% por instalación..." class="w-full bg-transparent text-white text-xs font-medium pt-0.5 focus:outline-none">
+            </div>
+
+            <!-- Montos y Botones Rápidos -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <div class="bg-black/50 border border-white/10 rounded-2xl px-3 py-2">
+                    <label for="rec-total" class="text-[10px] font-bold uppercase text-iosGray block">Total Proyecto (MXN)</label>
+                    <div class="flex items-center gap-1 pt-0.5">
+                        <span class="text-xs font-bold text-iosGray">$</span>
+                        <input type="number" id="rec-total" step="0.01" min="0" oninput="recalcBalance()" placeholder="0.00" class="w-full bg-transparent text-white text-base font-extrabold focus:outline-none">
+                    </div>
+                </div>
+                <div class="bg-black/50 border border-iosGreen/35 rounded-2xl px-3 py-2">
+                    <label for="rec-paid" class="text-[10px] font-bold uppercase text-iosGreen block">Monto Recibido</label>
+                    <div class="flex items-center gap-1 pt-0.5">
+                        <span class="text-xs font-bold text-iosGreen">$</span>
+                        <input type="number" id="rec-paid" step="0.01" min="0" oninput="recalcBalance()" placeholder="0.00" class="w-full bg-transparent text-iosGreen text-base font-extrabold focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botones rápidos: 50% Anticipo y 100% Liquidación -->
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="applyQuickPercent(0.5)" class="py-2 rounded-xl bg-white/10 border border-white/10 text-white text-[11px] font-bold active:scale-95 transition hover:border-iosRed/50">
+                    50% Anticipo
+                </button>
+                <button type="button" onclick="applyQuickPercent(1)" class="py-2 rounded-xl bg-white/10 border border-white/10 text-white text-[11px] font-bold active:scale-95 transition hover:border-iosGreen/50">
+                    100% Liquidación
+                </button>
+            </div>
+
+            <!-- Badge en vivo de Saldo Pendiente -->
+            <div id="balance-card" class="rounded-2xl p-3.5 border flex items-center justify-between transition bg-[#1C1414] border-iosRed/30">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-iosGray">Saldo Pendiente</p>
+                    <p id="display-balance" class="text-2xl font-extrabold text-white mt-0.5">$0.00 <span class="text-[11px] font-semibold text-iosGray">MXN</span></p>
+                </div>
+                <span id="balance-status-badge" class="px-2.5 py-1 rounded-full bg-iosOrange/20 border border-iosOrange/35 text-iosOrange text-[10px] font-extrabold uppercase">Pendiente</span>
+            </div>
+        </section>
+
+        <!-- 4. Forma de Pago y Notas -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                <span>💳</span> Forma de Pago
+            </h2>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setPaymentMethod('Transferencia')" id="pm-Transferencia" class="pm-pill py-2.5 rounded-2xl text-xs font-bold border transition bg-iosRed text-white border-iosRed shadow-lg shadow-iosRed/25">
+                    Transferencia
+                </button>
+                <button type="button" onclick="setPaymentMethod('Efectivo')" id="pm-Efectivo" class="pm-pill py-2.5 rounded-2xl text-xs font-semibold border transition bg-black/50 text-iosGray border-white/10">
+                    Efectivo
+                </button>
+                <button type="button" onclick="setPaymentMethod('Tarjeta')" id="pm-Tarjeta" class="pm-pill py-2.5 rounded-2xl text-xs font-semibold border transition bg-black/50 text-iosGray border-white/10">
+                    Tarjeta
+                </button>
+            </div>
+
+            <div class="bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5">
+                <label for="rec-notes" class="text-[10px] font-bold uppercase text-iosGray block">Notas Adicionales (Opcional)</label>
+                <textarea id="rec-notes" rows="2" placeholder="Ej. Referencia bancaria #123456, pagado a cuenta BBVA..." class="w-full bg-transparent text-white text-xs leading-relaxed pt-1 focus:outline-none"></textarea>
+            </div>
+        </section>
+
+        <!-- 4.5 Firma de quien recibe el dinero -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                    <span>✍️</span> Firma de quien recibe el dinero
+                </h2>
+                <button type="button" onclick="clearReceiverSignature()" class="text-[11px] font-semibold text-iosRed active:opacity-70">Borrar Firma</button>
+            </div>
+
+            <div class="bg-white rounded-2xl overflow-hidden border-2 border-white/20">
+                <canvas id="receiver-sig-canvas" class="sig-canvas w-full h-32 block"></canvas>
+            </div>
+
+            <div class="bg-black/50 border border-white/10 rounded-2xl px-3.5 py-2.5">
+                <label for="receiver-name" class="text-[10px] font-bold uppercase text-iosGray block">Nombre de quien recibe el pago</label>
+                <input type="text" id="receiver-name" placeholder="Ej. Manuel Osuna / RedSin Seguridad Electrónica" class="w-full bg-transparent text-white text-xs font-semibold pt-0.5 focus:outline-none">
+            </div>
+        </section>
+
+        <!-- 5. Botones de Acción PDF -->
+        <section class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="shareReceiptPdf()" class="py-3.5 rounded-2xl bg-iosGreen/20 border border-iosGreen/40 text-iosGreen font-extrabold text-sm active:scale-95 transition flex items-center justify-center gap-2">
+                <span>📤 Compartir PDF</span>
+            </button>
+            <button type="button" onclick="downloadReceiptPdf()" class="py-3.5 rounded-2xl bg-iosRed text-white font-extrabold text-sm shadow-xl shadow-iosRed/25 active:scale-95 transition flex items-center justify-center gap-2">
+                <span>📄 Descargar Recibo</span>
+            </button>
+        </section>
+
+        <!-- 7. Historial: Recibos Emitidos -->
+        <section class="space-y-2.5 pt-2">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-iosGray flex items-center gap-1.5">
+                    <span>🗂️</span> Recibos Emitidos
+                </h2>
+                <span id="saved-count" class="text-[11px] font-semibold text-iosGray">0 guardados</span>
+            </div>
+            <div id="saved-recibos-list" class="space-y-2.5"></div>
+        </section>
+
+    </div>
+
+    <!-- 8. Barra Inferior de Navegación Fija -->
+    <nav class="fixed bottom-0 inset-x-0 bg-black/85 ios-blur border-t border-white/10 px-2 py-2.5 z-40">
+        <div class="max-w-md mx-auto grid grid-cols-3 gap-1">
+            <a href="./cotizador_express.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[10px] flex flex-col items-center justify-center gap-0.5 transition">
+                <span class="text-sm">🧾</span>
+                <span>Cotizador</span>
+            </a>
+            <a href="./historial.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[10px] flex flex-col items-center justify-center gap-0.5 transition">
+                <span class="text-sm">📊</span>
+                <span>Historial</span>
+            </a>
+
+            <div class="py-2 rounded-2xl bg-iosRed/20 border border-iosRed/40 text-iosRed font-bold text-[10px] flex flex-col items-center justify-center gap-0.5">
+                <span class="text-sm">💵</span>
+                <span>Recibos</span>
+            </div>
+        </div>
+    </nav>
+
+    <script>
+        const LEGACY_BRAND_KEY = 'cotizador_redsin_state_v2';
+        const QUOTES_HISTORY_KEY = 'redsin_quotes_history_v1';
+        const RECIBOS_HISTORY_KEY = 'redsin_recibos_history_v1';
+
+        const REDSIN_DEFAULT_SVG = `
+            <svg viewBox="0 0 120 130" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%;background:#FFFFFF;">
+                <path d="M60 8L16 26V62C16 93.5 34.8 117.2 60 124C85.2 117.2 104 93.5 104 62V26L60 8Z" fill="#FFFFFF" stroke="#111827" stroke-width="5.5" stroke-linejoin="round"/>
+                <path d="M40 21L60 13L80 21" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="60" cy="63" r="18" fill="#FFFFFF" stroke="#DC2626" stroke-width="2.5"/>
+                <path d="M51 58C51 52.5 55 49 60 49C65 49 69 52.5 69 58" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+        `;
+
+        let brandState = {
+            customLogoDataUrl: null,
+            customWordmarkDataUrl: null,
+            combinedLogoMode: false
+        };
+
+        let linkedQuotes = [];
+        let savedRecibos = [];
+        let currentPaymentMethod = 'Transferencia';
+        let receiverPad = null;
+
+        function formatMoney(amount) {
+            return Number(amount || 0).toLocaleString('es-MX', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function getTodayIso() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function generateReciboFolio() {
+            const year = new Date().getFullYear();
+            const num = String(Math.floor(100 + Math.random() * 899));
+            return `REC-${year}-${num}`;
+        }
+
+        // Cargar logo y wordmark de RedSin desde localStorage
+        function loadBrand() {
+            try {
+                const directLogo = localStorage.getItem('redsin_custom_logo');
+                const directWordmark = localStorage.getItem('redsin_custom_wordmark');
+                const directCombined = localStorage.getItem('redsin_combined_logo_mode');
+
+                if (directLogo) brandState.customLogoDataUrl = directLogo;
+                if (directWordmark) brandState.customWordmarkDataUrl = directWordmark;
+                if (directCombined !== null) brandState.combinedLogoMode = directCombined === 'true';
+
+                if (!brandState.customLogoDataUrl || !brandState.customWordmarkDataUrl) {
+                    const legacyRaw = localStorage.getItem(LEGACY_BRAND_KEY);
+                    if (legacyRaw) {
+                        const parsed = JSON.parse(legacyRaw);
+                        if (!brandState.customLogoDataUrl && parsed.customLogoDataUrl) {
+                            brandState.customLogoDataUrl = parsed.customLogoDataUrl;
+                        }
+                        if (!brandState.customWordmarkDataUrl && parsed.customWordmarkDataUrl) {
+                            brandState.customWordmarkDataUrl = parsed.customWordmarkDataUrl;
+                        }
+                        if (directCombined === null && typeof parsed.combinedLogoMode === 'boolean') {
+                            brandState.combinedLogoMode = parsed.combinedLogoMode;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('Error cargando logotipos:', e);
+            }
+
+            if (brandState.customLogoDataUrl) {
+                document.getElementById('header-logo-wrap').innerHTML =
+                    `<img src="${brandState.customLogoDataUrl}" alt="RedSin" class="w-full h-full object-contain bg-white">`;
+                document.getElementById('app-favicon').setAttribute('href', brandState.customLogoDataUrl);
+                document.getElementById('apple-touch-icon').setAttribute('href', brandState.customLogoDataUrl);
+            }
+        }
+
+        // Cargar cotizaciones del historial para vincular
+        function loadLinkedQuotes() {
+            const select = document.getElementById('linked-quote-select');
+            try {
+                const raw = localStorage.getItem(QUOTES_HISTORY_KEY);
+                linkedQuotes = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(linkedQuotes)) linkedQuotes = [];
+            } catch (e) {
+                linkedQuotes = [];
+            }
+
+            select.innerHTML = `<option value="" class="bg-[#141416]">Sin cotización vinculada (llenar manual)</option>` +
+                linkedQuotes.map(q =>
+                    `<option value="${q.folio}" class="bg-[#141416]">${q.folio} — ${q.clientName || 'Cliente'} ($${formatMoney(q.total)})</option>`
+                ).join('');
+        }
+
+        function onSelectLinkedQuote() {
+            const folio = document.getElementById('linked-quote-select').value;
+            const badge = document.getElementById('linked-badge');
+
+            if (!folio) {
+                badge.classList.add('hidden');
+                return;
+            }
+
+            const found = linkedQuotes.find(q => q.folio === folio);
+            if (!found) return;
+
+            document.getElementById('rec-client').value = found.clientName || '';
+            document.getElementById('rec-ref-quote').value = found.folio || '';
+            document.getElementById('rec-total').value = Number(found.total || 0).toFixed(2);
+            badge.classList.remove('hidden');
+
+            // Si aún no se escribe monto recibido, sugerir el 50% por defecto
+            if (!document.getElementById('rec-paid').value) {
+                applyQuickPercent(0.5);
+            } else {
+                recalcBalance();
+            }
+            showToast(`Cotización ${found.folio} vinculada`, '🔗');
+        }
+
+        function applyQuickPercent(pct) {
+            const total = parseFloat(document.getElementById('rec-total').value) || 0;
+            if (total <= 0) {
+                showToast('Ingresa primero el total del proyecto', '⚠️');
+                return;
+            }
+            const amount = total * pct;
+            document.getElementById('rec-paid').value = amount.toFixed(2);
+
+            const conceptEl = document.getElementById('rec-concept');
+            if (pct === 0.5) {
+                conceptEl.value = 'Anticipo 50% por instalación de sistema de seguridad';
+            } else if (pct === 1) {
+                conceptEl.value = 'Liquidación 100% por instalación de sistema de seguridad';
+            }
+            recalcBalance();
+        }
+
+        function recalcBalance() {
+            const total = Math.max(0, parseFloat(document.getElementById('rec-total').value) || 0);
+            const paid = Math.max(0, parseFloat(document.getElementById('rec-paid').value) || 0);
+            const balance = Math.max(0, total - paid);
+
+            document.getElementById('display-balance').innerHTML =
+                `$${formatMoney(balance)} <span class="text-[11px] font-semibold text-iosGray">MXN</span>`;
+
+            const card = document.getElementById('balance-card');
+            const badge = document.getElementById('balance-status-badge');
+
+            if (total > 0 && balance <= 0.009) {
+                card.className = 'rounded-2xl p-3.5 border flex items-center justify-between transition bg-[#112217] border-iosGreen/35';
+                badge.className = 'px-2.5 py-1 rounded-full bg-iosGreen/20 border border-iosGreen/35 text-iosGreen text-[10px] font-extrabold uppercase';
+                badge.textContent = 'Liquidado';
+            } else if (paid > 0 && balance > 0) {
+                card.className = 'rounded-2xl p-3.5 border flex items-center justify-between transition bg-[#241A10] border-iosOrange/35';
+                badge.className = 'px-2.5 py-1 rounded-full bg-iosOrange/20 border border-iosOrange/35 text-iosOrange text-[10px] font-extrabold uppercase';
+                badge.textContent = 'Anticipo';
+            } else {
+                card.className = 'rounded-2xl p-3.5 border flex items-center justify-between transition bg-[#1C1414] border-iosRed/30';
+                badge.className = 'px-2.5 py-1 rounded-full bg-iosRed/20 border border-iosRed/35 text-iosRed text-[10px] font-extrabold uppercase';
+                badge.textContent = 'Pendiente';
+            }
+        }
+
+        function setPaymentMethod(method) {
+            currentPaymentMethod = method;
+            document.querySelectorAll('.pm-pill').forEach(btn => {
+                btn.className = 'pm-pill py-2.5 rounded-2xl text-xs font-semibold border transition bg-black/50 text-iosGray border-white/10';
+            });
+            const active = document.getElementById(`pm-${method}`);
+            if (active) {
+                active.className = 'pm-pill py-2.5 rounded-2xl text-xs font-bold border transition bg-iosRed text-white border-iosRed shadow-lg shadow-iosRed/25';
+            }
+        }
+
+        function renderSourceToWhitePngWithRatio(sourceUrl, isSvgString = false, targetHeight = 200) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    const natW = img.naturalWidth || 120;
+                    const natH = img.naturalHeight || 130;
+                    const ratio = natW / natH;
+                    const canvasH = targetHeight;
+                    const canvasW = Math.max(1, Math.round(canvasH * ratio));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = canvasW;
+                    canvas.height = canvasH;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, canvasW, canvasH);
+                    ctx.drawImage(img, 0, 0, canvasW, canvasH);
+                    resolve({ dataUrl: canvas.toDataURL('image/png'), ratio });
+                };
+                img.onerror = () => resolve(null);
+                if (isSvgString) {
+                    const svgBlob = new Blob([sourceUrl], { type: 'image/svg+xml;charset=utf-8' });
+                    img.src = URL.createObjectURL(svgBlob);
+                } else {
+                    img.src = sourceUrl;
+                }
+            });
+        }
+
+        function getFormData() {
+            const total = Math.max(0, parseFloat(document.getElementById('rec-total').value) || 0);
+            const paid = Math.max(0, parseFloat(document.getElementById('rec-paid').value) || 0);
+            const balance = Math.max(0, total - paid);
+            return {
+                folio: document.getElementById('rec-folio').value.trim() || generateReciboFolio(),
+                date: document.getElementById('rec-date').value || getTodayIso(),
+                refQuote: document.getElementById('rec-ref-quote').value.trim(),
+                client: document.getElementById('rec-client').value.trim() || 'Público en General',
+                concept: document.getElementById('rec-concept').value.trim() || 'Pago por servicios de seguridad electrónica',
+                total,
+                paid,
+                balance,
+                method: currentPaymentMethod,
+                notes: document.getElementById('rec-notes').value.trim(),
+                receiverName: document.getElementById('receiver-name').value.trim() || 'RedSin Seguridad Electrónica'
+            };
+        }
+
+        // Pad de firma táctil (compatible con touch y mouse)
+        function createSignaturePad(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            const ctx = canvas.getContext('2d');
+            let drawing = false;
+            let hasInk = false;
+
+            function resize() {
+                const rect = canvas.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = Math.max(1, Math.round(rect.width * dpr));
+                canvas.height = Math.max(1, Math.round(rect.height * dpr));
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, rect.width, rect.height);
+                ctx.strokeStyle = '#111827';
+                ctx.lineWidth = 2.4;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+            }
+
+            function getPoint(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            }
+
+            function start(e) {
+                e.preventDefault();
+                drawing = true;
+                hasInk = true;
+                const pt = getPoint(e);
+                ctx.beginPath();
+                ctx.moveTo(pt.x, pt.y);
+            }
+
+            function move(e) {
+                if (!drawing) return;
+                e.preventDefault();
+                const pt = getPoint(e);
+                ctx.lineTo(pt.x, pt.y);
+                ctx.stroke();
+            }
+
+            function end(e) {
+                if (!drawing) return;
+                e.preventDefault();
+                drawing = false;
+            }
+
+            canvas.addEventListener('mousedown', start);
+            canvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+            canvas.addEventListener('touchstart', start, { passive: false });
+            canvas.addEventListener('touchmove', move, { passive: false });
+            canvas.addEventListener('touchend', end, { passive: false });
+
+            resize();
+
+            return {
+                clear: () => {
+                    hasInk = false;
+                    resize();
+                },
+                hasSignature: () => hasInk,
+                toDataURL: () => canvas.toDataURL('image/png')
+            };
+        }
+
+        function clearReceiverSignature() {
+            if (receiverPad) receiverPad.clear();
+        }
+
+        // 6. Motor vectorial jsPDF (tamaño carta)
+        async function buildReceiptPdf() {
+            const data = getFormData();
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' });
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 16;
+            const rightX = pageWidth - margin;
+            let y = 16;
+
+            // Franja roja superior
+            doc.setFillColor(220, 38, 38);
+            doc.rect(0, 0, pageWidth, 4.5, 'F');
+
+            // Encabezado con Logo + Wordmark
+            const logoSrc = brandState.customLogoDataUrl
+                ? await renderSourceToWhitePngWithRatio(brandState.customLogoDataUrl, false, 200)
+                : await renderSourceToWhitePngWithRatio(REDSIN_DEFAULT_SVG, true, 200);
+
+            let textX = margin;
+            if (logoSrc) {
+                const lH = 18;
+                const lW = Math.min(46, lH * logoSrc.ratio);
+                doc.addImage(logoSrc.dataUrl, 'PNG', margin, y, lW, lH);
+                textX = margin + lW + 4;
+            }
+
+            if (!brandState.combinedLogoMode) {
+                if (brandState.customWordmarkDataUrl) {
+                    const wmSrc = await renderSourceToWhitePngWithRatio(brandState.customWordmarkDataUrl, false, 150);
+                    if (wmSrc) {
+                        const wmH = 8.2;
+                        const wmW = Math.min(52, wmH * wmSrc.ratio);
+                        doc.addImage(wmSrc.dataUrl, 'PNG', textX, y + 1, wmW, wmH);
+                    }
+                } else {
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(18);
+                    doc.setTextColor(17, 24, 39);
+                    doc.text('Red', textX, y + 7);
+                    const rw = doc.getTextWidth('Red');
+                    doc.setTextColor(220, 38, 38);
+                    doc.text('Sin', textX + rw, y + 7);
+                }
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(8);
+                doc.setTextColor(220, 38, 38);
+                doc.text('SEGURIDAD ELECTRÓNICA', textX, y + 12.2);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(7.5);
+                doc.setTextColor(100, 116, 139);
+                doc.text('CCTV • Control de Acceso • Redes y Telecomunicaciones', textX, y + 16.5);
+            }
+
+            // Badge derecho: RECIBO DE PAGO, Folio, Fecha, Ref Cotización
+            doc.setFillColor(17, 24, 39);
+            doc.roundedRect(rightX - 44, y, 44, 7.2, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.2);
+            doc.setTextColor(255, 255, 255);
+            doc.text('RECIBO DE PAGO', rightX - 22, y + 5, { align: 'center' });
+
+            doc.setFontSize(9.5);
+            doc.setTextColor(220, 38, 38);
+            doc.text(`Folio: ${data.folio}`, rightX, y + 12, { align: 'right' });
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8);
+            doc.setTextColor(71, 85, 105);
+            doc.text(`Fecha: ${data.date}`, rightX, y + 16.2, { align: 'right' });
+
+            if (data.refQuote) {
+                doc.setFont('helvetica', 'bold');
+                doc.setTextColor(17, 24, 39);
+                doc.text(`Ref. Cotización: ${data.refQuote}`, rightX, y + 20.4, { align: 'right' });
+                y += 25;
+            } else {
+                y += 22;
+            }
+
+            doc.setDrawColor(17, 24, 39);
+            doc.setLineWidth(0.6);
+            doc.line(margin, y, rightX, y);
+            y += 7;
+
+            // Caja del Cliente
+            doc.setFillColor(248, 250, 252);
+            doc.roundedRect(margin, y, pageWidth - (margin * 2), 20, 2, 2, 'F');
+            doc.setFillColor(220, 38, 38);
+            doc.rect(margin, y, 1.8, 20, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text('RECIBIMOS DE:', margin + 5, y + 6);
+
+            doc.setFontSize(12);
+            doc.setTextColor(17, 24, 39);
+            doc.text(data.client, margin + 5, y + 13);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.2);
+            doc.setTextColor(71, 85, 105);
+            const conceptLines = doc.splitTextToSize(`Por concepto de: ${data.concept}`, pageWidth - (margin * 2) - 10);
+            doc.text(conceptLines, margin + 5, y + 17.8);
+            y += 28;
+
+            // Tabla de Desglose de Pago
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(17, 24, 39);
+            doc.text('DESGLOSE DEL PAGO', margin, y);
+            y += 4.5;
+
+            const rows = [
+                { label: 'Total del Proyecto', value: `$${formatMoney(data.total)} MXN`, highlight: false },
+                { label: 'Monto Recibido', value: `$${formatMoney(data.paid)} MXN`, highlight: true },
+                { label: 'Saldo Pendiente', value: `$${formatMoney(data.balance)} MXN`, highlight: false },
+                { label: 'Forma de Pago', value: data.method, highlight: false }
+            ];
+
+            const tableW = pageWidth - (margin * 2);
+            const rowH = 12;
+
+            // Encabezado de tabla
+            doc.setFillColor(17, 24, 39);
+            doc.roundedRect(margin, y, tableW, 8.5, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(255, 255, 255);
+            doc.text('CONCEPTO', margin + 4, y + 5.7);
+            doc.text('DETALLE / IMPORTE', rightX - 4, y + 5.7, { align: 'right' });
+            y += 9.5;
+
+            rows.forEach((row, idx) => {
+                if (row.highlight) {
+                    doc.setFillColor(240, 253, 244);
+                } else if (idx % 2 === 1) {
+                    doc.setFillColor(248, 250, 252);
+                } else {
+                    doc.setFillColor(255, 255, 255);
+                }
+                doc.rect(margin, y, tableW, rowH, 'F');
+                doc.setDrawColor(226, 232, 240);
+                doc.setLineWidth(0.3);
+                doc.line(margin, y + rowH, rightX, y + rowH);
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(9.5);
+                doc.setTextColor(row.highlight ? 22 : 51, row.highlight ? 163 : 65, row.highlight ? 74 : 85);
+                doc.text(row.label, margin + 4, y + 7.5);
+
+                doc.setFontSize(10.5);
+                doc.setTextColor(row.highlight ? 21 : 17, row.highlight ? 128 : 24, row.highlight ? 61 : 39);
+                doc.text(row.value, rightX - 4, y + 7.5, { align: 'right' });
+
+                y += rowH;
+            });
+
+            // Etiqueta de Estado
+            y += 6;
+            const statusText = data.total > 0 && data.balance <= 0.009 ? 'ESTADO: LIQUIDADO EN SU TOTALIDAD' : 'ESTADO: PAGO PARCIAL / ANTICIPO';
+            doc.setFillColor(data.balance <= 0.009 && data.total > 0 ? 22 : 220, data.balance <= 0.009 && data.total > 0 ? 163 : 38, data.balance <= 0.009 && data.total > 0 ? 74 : 38);
+            doc.roundedRect(margin, y, 76, 8, 1.5, 1.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.8);
+            doc.setTextColor(255, 255, 255);
+            doc.text(statusText, margin + 38, y + 5.3, { align: 'center' });
+            y += 14;
+
+            // Notas opcionales
+            if (data.notes) {
+                const noteLines = doc.splitTextToSize(`Notas: ${data.notes}`, tableW - 8);
+                const boxH = Math.max(10, noteLines.length * 4.5 + 6);
+                doc.setFillColor(248, 250, 252);
+                doc.roundedRect(margin, y, tableW, boxH, 1.5, 1.5, 'F');
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.2);
+                doc.setTextColor(71, 85, 105);
+                doc.text(noteLines, margin + 4, y + 5.5);
+                y += boxH + 6;
+            }
+
+            // Línea de firma de quien recibe el dinero
+            const sigY = Math.max(y + 26, pageHeight - 48);
+            const centerX = pageWidth / 2;
+            if (receiverPad && receiverPad.hasSignature()) {
+                doc.addImage(receiverPad.toDataURL(), 'PNG', centerX - 30, sigY - 21, 60, 20);
+            }
+            doc.setDrawColor(100, 116, 139);
+            doc.setLineWidth(0.45);
+            doc.line(centerX - 38, sigY, centerX + 38, sigY);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9);
+            doc.setTextColor(17, 24, 39);
+            doc.text(data.receiverName, centerX, sigY + 5, { align: 'center' });
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text('Recibí de conformidad • Comprobante digital de pago', centerX, sigY + 9.2, { align: 'center' });
+
+            // Pie de página
+            doc.setDrawColor(226, 232, 240);
+            doc.setLineWidth(0.35);
+            doc.line(margin, pageHeight - 16, rightX, pageHeight - 16);
+            doc.setFontSize(7.5);
+            doc.setTextColor(148, 163, 184);
+            doc.text('RedSin Seguridad Electrónica • Soluciones Profesionales en Protección', margin, pageHeight - 11);
+            doc.text(`Recibo ${data.folio}`, rightX, pageHeight - 11, { align: 'right' });
+
+            return doc;
+        }
+
+        function getPdfFilename(data) {
+            const safeClient = (data.client || 'Cliente')
+                .replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ\s_-]/g, '')
+                .replace(/\s+/g, '_');
+            return `Recibo_RedSin_${data.folio}_${safeClient}.pdf`;
+        }
+
+        // Guardar recibo automáticamente en localStorage 'redsin_recibos_history_v1'
+        function loadSavedRecibos() {
+            try {
+                const raw = localStorage.getItem(RECIBOS_HISTORY_KEY);
+                savedRecibos = raw ? JSON.parse(raw) : [];
+                if (!Array.isArray(savedRecibos)) savedRecibos = [];
+            } catch (e) {
+                savedRecibos = [];
+            }
+        }
+
+        function saveCurrentReciboToHistory() {
+            const data = getFormData();
+            const entry = {
+                ...data,
+                savedAt: new Date().toISOString()
+            };
+            const idx = savedRecibos.findIndex(r => r.folio === data.folio);
+            if (idx !== -1) savedRecibos[idx] = entry;
+            else savedRecibos.unshift(entry);
+            try {
+                localStorage.setItem(RECIBOS_HISTORY_KEY, JSON.stringify(savedRecibos));
+            } catch (e) {
+                console.warn('No se pudo guardar en historial de recibos:', e);
+            }
+            renderSavedRecibosList();
+        }
+
+        function loadReciboIntoForm(folio) {
+            const entry = savedRecibos.find(r => r.folio === folio);
+            if (!entry) return;
+            document.getElementById('rec-folio').value = entry.folio || generateReciboFolio();
+            document.getElementById('rec-date').value = entry.date || getTodayIso();
+            document.getElementById('rec-ref-quote').value = entry.refQuote || '';
+            document.getElementById('rec-client').value = entry.client || '';
+            document.getElementById('rec-concept').value = entry.concept || '';
+            document.getElementById('rec-total').value = Number(entry.total || 0).toFixed(2);
+            document.getElementById('rec-paid').value = Number(entry.paid || 0).toFixed(2);
+            document.getElementById('rec-notes').value = entry.notes || '';
+            document.getElementById('receiver-name').value = entry.receiverName || '';
+            setPaymentMethod(entry.method || 'Transferencia');
+            recalcBalance();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Recibo ${entry.folio} cargado`, '✓');
+        }
+
+        function deleteSavedRecibo(folio) {
+            savedRecibos = savedRecibos.filter(r => r.folio !== folio);
+            try {
+                localStorage.setItem(RECIBOS_HISTORY_KEY, JSON.stringify(savedRecibos));
+            } catch (e) {}
+            renderSavedRecibosList();
+            showToast('Recibo eliminado', '🗑️');
+        }
+
+        function renderSavedRecibosList() {
+            const countEl = document.getElementById('saved-count');
+            const listEl = document.getElementById('saved-recibos-list');
+            countEl.textContent = `${savedRecibos.length} guardado${savedRecibos.length === 1 ? '' : 's'}`;
+
+            if (savedRecibos.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-iosCard/60 border border-dashed border-white/10 rounded-3xl p-5 text-center">
+                        <p class="text-xs text-iosGray">Los recibos que descargues o compartas se guardarán aquí automáticamente.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = savedRecibos.map(r => `
+                <article class="bg-iosCard rounded-2xl p-3.5 border border-white/10 flex items-center justify-between gap-2.5">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-extrabold text-iosRed">${r.folio}</span>
+                            <span class="text-[11px] text-iosGray">• ${r.date || ''}</span>
+                        </div>
+                        <p class="text-sm font-bold text-white truncate">${r.client || 'Cliente'}</p>
+                        <p class="text-[11px] text-iosGreen font-semibold truncate">Pagado: $${formatMoney(r.paid)} • ${r.method || 'Transferencia'}${r.refQuote ? ' • ' + r.refQuote : ''}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="loadReciboIntoForm('${r.folio}')" class="px-3 py-1.5 rounded-xl bg-iosRed/20 border border-iosRed/35 text-iosRed text-xs font-bold active:scale-95">Cargar</button>
+                        <button type="button" onclick="deleteSavedRecibo('${r.folio}')" class="p-2 rounded-xl bg-white/10 text-iosGray hover:text-iosRed active:scale-95" title="Eliminar">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        async function downloadReceiptPdf() {
+            const data = getFormData();
+            if (data.paid <= 0) {
+                showToast('Ingresa el monto recibido', '⚠️');
+                return;
+            }
+            try {
+                const doc = await buildReceiptPdf();
+                doc.save(getPdfFilename(data));
+                saveCurrentReciboToHistory();
+                showToast('Recibo PDF descargado', '📄');
+            } catch (e) {
+                console.error(e);
+                showToast('Error al generar PDF', '⚠️');
+            }
+        }
+
+        async function shareReceiptPdf() {
+            const data = getFormData();
+            if (data.paid <= 0) {
+                showToast('Ingresa el monto recibido', '⚠️');
+                return;
+            }
+            try {
+                const doc = await buildReceiptPdf();
+                const blob = doc.output('blob');
+                const filename = getPdfFilename(data);
+                const file = new File([blob], filename, { type: 'application/pdf' });
+                saveCurrentReciboToHistory();
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        title: `Recibo ${data.folio} - RedSin`,
+                        text: `Comprobante de pago de RedSin Seguridad Electrónica (${data.folio})`,
+                        files: [file]
+                    });
+                } else {
+                    doc.save(filename);
+                    showToast('Recibo descargado para compartir', '📤');
+                }
+            } catch (e) {
+                if (e.name !== 'AbortError') {
+                    await downloadReceiptPdf();
+                }
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('rec-folio').value = generateReciboFolio();
+            document.getElementById('rec-date').value = getTodayIso();
+            document.getElementById('linked-quote-select').value = '';
+            document.getElementById('linked-badge').classList.add('hidden');
+            document.getElementById('rec-ref-quote').value = '';
+            document.getElementById('rec-client').value = '';
+            document.getElementById('rec-concept').value = 'Anticipo 50% por instalación de sistema de seguridad';
+            document.getElementById('rec-total').value = '';
+            document.getElementById('rec-paid').value = '';
+            document.getElementById('rec-notes').value = '';
+            document.getElementById('receiver-name').value = '';
+            clearReceiverSignature();
+            setPaymentMethod('Transferencia');
+            recalcBalance();
+            showToast('Nuevo recibo listo', '✓');
+        }
+
+        let toastTimer = null;
+        function showToast(msg, icon = '✓') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('opacity-0', '-translate-y-8');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-8');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2200);
+        }
+
+        // Inicialización
+        loadBrand();
+        loadLinkedQuotes();
+        loadSavedRecibos();
+        document.getElementById('rec-folio').value = generateReciboFolio();
+        document.getElementById('rec-date').value = getTodayIso();
+        recalcBalance();
+        renderSavedRecibosList();
+
+        setTimeout(() => {
+            receiverPad = createSignaturePad('receiver-sig-canvas');
+        }, 80);
+    </script>
+</body>
+</html>
