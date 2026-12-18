@@ -249,12 +249,7 @@
             </div>
             <div id="items-list" class="space-y-2"></div>
         </section>
-
-    </div>
-
-    <!-- Barra Flotante Inferior -->
-    <div class="fixed bottom-0 inset-x-0 bg-black/85 ios-blur border-t border-white/10 p-3 z-40">
-        <div class="max-w-md mx-auto flex gap-2.5">
+	<div class="max-w-md mx-auto flex gap-2.5">
             <button onclick="openPdfPreview(false)" class="px-4 py-3.5 rounded-2xl bg-iosCard border border-white/10 text-white font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5 shrink-0">
                 <span>👁️ Vista Previa</span>
             </button>
@@ -263,6 +258,29 @@
             </button>
         </div>
     </div>
+
+ <!-- 9. Barra Inferior de Navegación Interconectada -->
+    <nav class="fixed bottom-0 inset-x-0 bg-black/85 ios-blur border-t border-white/10 px-3 py-2.5 z-40">
+        <div class="max-w-md mx-auto grid grid-cols-4 gap-1.5">
+            <a class="py-2 rounded-2xl bg-iosRed/20 border border-iosRed/40 text-iosRed font-bold text-[11px] flex flex-col items-center justify-center gap-0.5">
+                <span>🧾</span>
+                <span>Cotizador</span>
+            </a>
+            <a href="./historial.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+                <span>📊</span>
+                <span>Historial</span>
+            </a>
+            <a href="./etiquetas_qr.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+                <span>🏷️</span>
+                <span>QR Rack</span>
+            </a>
+            <a href="./acta_entrega.html" class="py-2 rounded-2xl bg-iosCard border border-white/10 text-iosGray hover:text-white font-bold text-[11px] flex flex-col items-center justify-center gap-0.5 transition">
+                <span>✍️</span>
+                <span>Entrega</span>
+            </a>
+        </div>
+    </nav>
+
 
     <!-- Modal Agregar / Editar Concepto -->
     <div id="item-modal" class="fixed inset-0 bg-black/75 ios-blur z-50 hidden items-end sm:items-center justify-center p-4">
