@@ -69,11 +69,11 @@
             </div>
         </header>
 
-        <!-- Cuadrícula Principal de 4 Módulos Grandes estilo iOS Hub -->
+        <!-- Cuadrícula Principal de Módulos Grandes estilo iOS Hub -->
         <main class="grid grid-cols-2 gap-3.5">
 
             <!-- 1. Cotizador PDF -->
-            <a href="./cotizaciones.html" class="hub-card bg-gradient-to-br from-[#231616] to-[#1C1C1E] rounded-3xl p-5 border border-iosRed/35 shadow-xl flex flex-col justify-between min-h-[168px] relative overflow-hidden">
+            <a href="./index.html" class="hub-card bg-gradient-to-br from-[#231616] to-[#1C1C1E] rounded-3xl p-5 border border-iosRed/35 shadow-xl flex flex-col justify-between min-h-[168px] relative overflow-hidden">
                 <div class="w-14 h-14 rounded-2xl bg-iosRed text-white flex items-center justify-center shadow-lg shadow-iosRed/30">
                     <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -81,7 +81,7 @@
                 </div>
                 <div class="pt-4">
                     <h2 class="text-base font-extrabold text-white leading-tight">Cotizador PDF</h2>
-                    <p class="text-[11px] text-iosGray mt-1 leading-snug">RealizaPresupuestos y margen en segundos</p>
+                    <p class="text-[11px] text-iosGray mt-1 leading-snug">Presupuestos y margen en segundos</p>
                 </div>
             </a>
 
@@ -119,15 +119,34 @@
 
             <!-- 4. Acta de Entrega Técnica -->
             <a href="./acta_entrega.html" class="hub-card bg-iosCard rounded-3xl p-5 border border-white/10 shadow-xl flex flex-col justify-between min-h-[168px]">
-                <div class="w-14 h-14 rounded-2xl bg-[#231B2E] border border-purple-400/35 text-purple-400 flex items-center justify-center">
-                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                    </svg>
+                <div class="flex items-start justify-between">
+                    <div class="w-14 h-14 rounded-2xl bg-[#231B2E] border border-purple-400/35 text-purple-400 flex items-center justify-center">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                    </div>
+                    <span id="badge-actas" class="px-2 py-0.5 rounded-full bg-purple-400/20 text-purple-300 text-[11px] font-extrabold">0</span>
                 </div>
                 <div class="pt-4">
                     <h2 class="text-base font-extrabold text-white leading-tight">Acta Entrega</h2>
                     <p class="text-[11px] text-iosGray mt-1 leading-snug">Fotos, checklist y firma digital</p>
                 </div>
+            </a>
+
+            <!-- 5. Recibos de Pago / Anticipo -->
+            <a href="./recibos.html" class="hub-card col-span-2 bg-gradient-to-r from-[#16221B] to-[#1C1C1E] rounded-3xl p-4 border border-iosGreen/30 shadow-xl flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-12 h-12 rounded-2xl bg-iosGreen/20 border border-iosGreen/40 text-iosGreen flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-base font-extrabold text-white leading-tight truncate">Recibos de Pago</h2>
+                        <p class="text-[11px] text-iosGray mt-0.5 truncate">Anticipos 50%, liquidaciones y firma PDF</p>
+                    </div>
+                </div>
+                <span id="badge-recibos" class="px-2.5 py-1 rounded-full bg-iosGreen/20 text-iosGreen text-xs font-extrabold shrink-0">0</span>
             </a>
 
         </main>
@@ -144,6 +163,30 @@
             </div>
         </section>
 
+        <!-- Respaldo y Sincronización en 1 Toque (Exportar / Importar JSON) -->
+        <section class="bg-iosCard rounded-3xl p-4 border border-white/10 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                        <span>☁️</span> Respaldo
+                    </h2>
+                    <p class="text-[10px] text-iosGray mt-0.5">Protege tus logos, cotizaciones, QR, actas y recibos</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="exportFullBackup()" class="py-2.5 px-3 rounded-2xl bg-iosRed text-white font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5 shadow-lg shadow-iosRed/20">
+                    <span>⬇️</span>
+                    <span>Exportar JSON</span>
+                </button>
+                <label class="py-2.5 px-3 rounded-2xl bg-white/10 border border-white/15 text-white font-bold text-xs active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>⬆️</span>
+                    <span>Restaurar JSON</span>
+                    <input type="file" accept=".json,application/json" class="hidden" onchange="importFullBackup(event)">
+                </label>
+            </div>
+            <p id="backup-status" class="hidden text-[11px] font-semibold text-center rounded-xl py-2 px-3"></p>
+        </section>
+
     </div>
 
     <footer class="max-w-md w-full mx-auto px-4 pt-6 text-center">
@@ -153,7 +196,20 @@
     <script>
         const BRAND_STATE_KEY = 'cotizador_redsin_state_v2';
         const HISTORY_KEY = 'redsin_quotes_history_v1';
-        const TAGS_STORAGE_KEY = 'redsin_qr_equipment_tags_v1';
+        const TAGS_STORAGE_KEY = 'redsin_qr_tags_v1';
+        const ACTAS_HISTORY_KEY = 'redsin_actas_history_v1';
+        const RECIBOS_HISTORY_KEY = 'redsin_recibos_history_v1';
+
+        const BACKUP_KEYS = [
+            BRAND_STATE_KEY,
+            HISTORY_KEY,
+            TAGS_STORAGE_KEY,
+            ACTAS_HISTORY_KEY,
+            RECIBOS_HISTORY_KEY,
+            'redsin_custom_logo',
+            'redsin_custom_wordmark',
+            'redsin_combined_logo_mode'
+        ];
 
         function formatMoney(amount) {
             return Number(amount || 0).toLocaleString('es-MX', {
@@ -208,11 +264,99 @@
                     document.getElementById('badge-tags').textContent = tags.length;
                 }
             } catch (e) {}
+
+            // Contador de Actas de Entrega
+            try {
+                const rawActas = localStorage.getItem(ACTAS_HISTORY_KEY);
+                const actas = rawActas ? JSON.parse(rawActas) : [];
+                if (Array.isArray(actas)) {
+                    document.getElementById('badge-actas').textContent = actas.length;
+                }
+            } catch (e) {}
+
+            // Contador de Recibos de Pago
+            try {
+                const rawRecibos = localStorage.getItem(RECIBOS_HISTORY_KEY);
+                const recibos = rawRecibos ? JSON.parse(rawRecibos) : [];
+                if (Array.isArray(recibos)) {
+                    document.getElementById('badge-recibos').textContent = recibos.length;
+                }
+            } catch (e) {}
+        }
+
+        function showBackupStatus(msg, isError = false) {
+            const el = document.getElementById('backup-status');
+            el.textContent = msg;
+            el.className = isError
+                ? 'text-[11px] font-semibold text-center rounded-xl py-2 px-3 bg-iosRed/20 text-iosRed border border-iosRed/30'
+                : 'text-[11px] font-semibold text-center rounded-xl py-2 px-3 bg-iosGreen/20 text-iosGreen border border-iosGreen/30';
+            el.classList.remove('hidden');
+        }
+
+        function exportFullBackup() {
+            try {
+                const payload = {
+                    app: 'RedSin Suite',
+                    version: '1.0',
+                    exportedAt: new Date().toISOString(),
+                    data: {}
+                };
+                BACKUP_KEYS.forEach(key => {
+                    const val = localStorage.getItem(key);
+                    if (val !== null) {
+                        payload.data[key] = val;
+                    }
+                });
+
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const today = new Date().toISOString().slice(0, 10);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `RedSin_Respaldo_${today}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showBackupStatus('✓ Respaldo descargado. Guárdalo en iCloud / Archivos.');
+            } catch (e) {
+                showBackupStatus('⚠️ No se pudo generar el respaldo.', true);
+            }
+        }
+
+        function importFullBackup(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    const source = parsed && parsed.data ? parsed.data : parsed;
+                    if (!source || typeof source !== 'object') {
+                        throw new Error('Formato inválido');
+                    }
+                    let restoredCount = 0;
+                    Object.keys(source).forEach(key => {
+                        if (BACKUP_KEYS.includes(key) && typeof source[key] === 'string') {
+                            localStorage.setItem(key, source[key]);
+                            restoredCount++;
+                        }
+                    });
+                    if (restoredCount === 0) {
+                        throw new Error('Sin datos de RedSin');
+                    }
+                    loadBrandAndStats();
+                    showBackupStatus(`✓ Respaldo restaurado (${restoredCount} secciones).`);
+                } catch (e) {
+                    showBackupStatus('⚠️ Archivo inválido. Usa un .json de RedSin.', true);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
         }
 
         loadBrandAndStats();
     </script>
-</body>
-</html>
 </body>
 </html>
